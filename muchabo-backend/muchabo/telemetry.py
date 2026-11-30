@@ -28,6 +28,17 @@ DiagnosticCode = Literal[
     "INVALID_CONFIGURATION",
     "CONFIGURATION_UNAVAILABLE",
 ]
+DiagnosticReason = Literal[
+    "admin_http_error",
+    "admin_timeout",
+    "admin_network_error",
+    "admin_invalid_response",
+    "agent_model_http_error",
+    "agent_model_timeout",
+    "agent_model_connection_error",
+    "agent_model_api_error",
+    "agent_execution_error",
+]
 CORRELATION_FIELDS = frozenset({"request_id", "conversation_id", "session_id", "bot_id", "bot_version", "model_alias"})
 ALLOWED_ATTRIBUTES = (
     frozenset(
@@ -111,7 +122,20 @@ async def shutdown(client: Langfuse, provider: TracerProvider) -> None:
             await asyncio.to_thread(provider.shutdown)
 
 
-def diagnostic(code: DiagnosticCode, attributes: dict[str, str], duration_ms: float = 0) -> None:
-    """Emit a fixed event code and only server-controlled correlation fields."""
+def diagnostic(
+    code: DiagnosticCode,
+    attributes: dict[str, str],
+    duration_ms: float = 0,
+    *,
+    reason: DiagnosticReason | None = None,
+    upstream_status: int | None = None,
+) -> None:
+    """Emit fixed failure categories and server-controlled correlation fields."""
     fields = {key: value for key, value in attributes.items() if key in CORRELATION_FIELDS}
-    logger.info(json.dumps({"event_code": code, **fields, "duration_ms": duration_ms}, sort_keys=True))
+    record: dict[str, object] = {"event_code": code, **fields, "duration_ms": duration_ms}
+    if reason is not None:
+        record["reason"] = reason
+    if upstream_status is not None:
+        record["upstream_status"] = upstream_status
+    level = logging.WARNING if code in {"RUN_FAILED", "RUN_TIMEOUT", "INVALID_CONFIGURATION", "CONFIGURATION_UNAVAILABLE"} else logging.INFO
+    logger.log(level, json.dumps(record, sort_keys=True))

@@ -25,7 +25,8 @@ Expected: existing health checks and new core behavior/contract tests pass; no r
 
 ## Configure live validation
 
-Provide these settings through the backend's local uncommitted `.env` or deployment environment:
+For the local commands below, copy `muchabo-backend/.env.example` to
+`muchabo-backend/.env` and provide these settings there or in the process environment:
 
 | Setting | Purpose |
 |---------|---------|
@@ -110,8 +111,10 @@ podman build -f muchabo-backend/Dockerfile -t localhost/muchabo-backend:local .
 podman compose up --build backend
 ```
 
-Compose requires its provider and the root uncommitted `.env`. For live curl validation,
-provision the documented services and reader token; the network-disabled image smoke
-check uses native model/admin/exporter substitutes instead.
+Compose requires its provider and the root uncommitted `.env`. Copy
+`muchabo-backend/.env.example` there, then replace the localhost URLs with
+container-reachable HTTPS endpoints and the example credentials with real ones. Container localhost is not the host, and
+non-loopback HTTP is rejected. Provision the documented services and reader token;
+the network-disabled image smoke check uses native model/admin/exporter substitutes instead.
 
 For an upgrade, update exact dependency pins and `uv.lock` together, regenerate native schema exports, and run schema/AG-UI parity, unit, integration, and evaluation checks. Do not activate a changed bot/model until its regression suite passes. The Python container must build from the repository root so published shared contract artifacts are included; update compose/workflow build contexts with that change.

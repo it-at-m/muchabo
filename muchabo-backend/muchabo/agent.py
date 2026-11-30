@@ -4,16 +4,18 @@ from collections.abc import AsyncGenerator
 from contextlib import aclosing
 from dataclasses import dataclass
 from time import monotonic
-from typing import Literal, cast
+from typing import Any, Literal, cast
 from uuid import uuid4
 
 from ag_ui.core import BaseEvent, EventType, RunErrorEvent
 from langfuse import propagate_attributes
 from opentelemetry.trace import StatusCode
-from pydantic_ai import Agent, RunCancelled, RunTimedOut
-from pydantic_ai.capabilities import Instrumentation
+from pydantic_ai import Agent, RunCancelled, RunContext, RunTimedOut
+from pydantic_ai.capabilities import AbstractCapability, Instrumentation
+from pydantic_ai.exceptions import ModelAPIError, ModelConnectionError, ModelHTTPError, ModelTimeoutError
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.litellm import LiteLLMProvider
+from pydantic_ai.run import AgentRunResult
 from pydantic_ai.ui.ag_ui import AGUIAdapter
 from starlette.requests import Request
 from starlette.responses import StreamingResponse
@@ -37,6 +39,28 @@ class CallerContext:
     roles: tuple[()] = ()
 
 
+@dataclass
+class FailureDetails(AbstractCapability[CallerContext]):
+    """Capture safe categories before the native adapter sanitizes run errors."""
+
+    reason: telemetry.DiagnosticReason | None = None
+    upstream_status: int | None = None
+
+    async def on_run_error(self, ctx: RunContext[CallerContext], *, error: BaseException) -> AgentRunResult[Any]:
+        if isinstance(error, ModelHTTPError):
+            self.reason = "agent_model_http_error"
+            self.upstream_status = error.status_code
+        elif isinstance(error, ModelTimeoutError):
+            self.reason = "agent_model_timeout"
+        elif isinstance(error, ModelConnectionError):
+            self.reason = "agent_model_connection_error"
+        elif isinstance(error, ModelAPIError):
+            self.reason = "agent_model_api_error"
+        elif isinstance(error, Exception) and not isinstance(error, RunCancelled):
+            self.reason = "agent_execution_error"
+        raise error
+
+
 def failure(code: Literal["RUN_FAILED", "RUN_TIMEOUT"]) -> RunErrorEvent:
     """Create a fresh protocol error with fixed public text and no native payload."""
     return RunErrorEvent(
@@ -53,6 +77,7 @@ async def reply(request: Request, spec: BotSpec, context: CallerContext) -> Stre
     state = request.app.state
     model_alias = cast(str, spec.agent.model)
     model = OpenAIChatModel(model_alias, provider=LiteLLMProvider(openai_client=state.gateway))
+    failure_details = FailureDetails()
     agent: Agent[CallerContext, str] = Agent.from_spec(
         spec.agent,
         model=model,
@@ -60,7 +85,7 @@ async def reply(request: Request, spec: BotSpec, context: CallerContext) -> Stre
         deps_type=CallerContext,
         retries=0,
         model_settings={"request_timeout": 25},
-        capabilities=[Instrumentation(settings=state.instrumentation)],
+        capabilities=[Instrumentation(settings=state.instrumentation), failure_details],
     )
     adapter = await AGUIAdapter[CallerContext, str].from_request(request, agent=agent)
     attributes = {
@@ -77,11 +102,13 @@ async def reply(request: Request, spec: BotSpec, context: CallerContext) -> Stre
             yield failure("RUN_TIMEOUT")
 
     async def consume() -> AsyncGenerator[BaseEvent]:
+        state.active_streams += 1
+        state.streams_drained.clear()
         started = monotonic()
         terminal = False
         outcome: telemetry.DiagnosticCode = "RUN_CANCELLED"
-        tracer = state.provider.get_tracer("muchabo.runtime")
         try:
+            tracer = state.provider.get_tracer("muchabo.runtime")
             with (
                 propagate_attributes(session_id=context.session_id, version=spec.version, metadata=attributes, as_baggage=False),
                 tracer.start_as_current_span(
@@ -120,6 +147,7 @@ async def reply(request: Request, spec: BotSpec, context: CallerContext) -> Stre
                                         outcome = "RUN_FINISHED"
                                     yield event
                 except Exception:
+                    failure_details.reason = failure_details.reason or "agent_execution_error"
                     span.set_status(StatusCode.ERROR)
                     if not terminal:
                         outcome = "RUN_FAILED"
@@ -129,7 +157,13 @@ async def reply(request: Request, spec: BotSpec, context: CallerContext) -> Stre
                     span.set_attribute("event_code", outcome)
                     span.set_attribute("duration_ms", (monotonic() - started) * 1000)
         finally:
-            telemetry.diagnostic(outcome, attributes, (monotonic() - started) * 1000)
+            telemetry.diagnostic(
+                outcome,
+                attributes,
+                (monotonic() - started) * 1000,
+                reason=failure_details.reason,
+                upstream_status=failure_details.upstream_status,
+            )
             state.active_streams -= 1
             if state.active_streams == 0:
                 state.streams_drained.set()
@@ -137,6 +171,4 @@ async def reply(request: Request, spec: BotSpec, context: CallerContext) -> Stre
     response = adapter.streaming_response(consume())
     response.headers["X-Request-ID"] = context.request_id
     response.headers["Cache-Control"] = "no-store"
-    state.active_streams += 1
-    state.streams_drained.clear()
     return response

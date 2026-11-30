@@ -4,7 +4,7 @@
   "version": "v1",
   "access_policy": "anonymous",
   "agent": {
-    "model": "public-chat",
+    "model": "gpt-6-luna",
     "name": "demo",
     "instructions": "You are an AI assistant. Answer the user's message briefly."
   }

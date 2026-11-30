@@ -16,6 +16,7 @@ from pydantic_ai import RunContext
 from pydantic_ai.capabilities import AbstractCapability
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models.function import AgentInfo, FunctionModel
+from starlette.requests import ClientDisconnect
 from starlette.types import Message
 
 
@@ -357,3 +358,35 @@ async def test_disconnect_closes_native_stream(
     await asyncio.wait_for(cleaned.wait(), 2)
     assert app.state.active_streams == 0
     assert app.state.streams_drained.is_set()
+
+
+async def test_disconnect_before_response_start_does_not_block_shutdown(
+    client: httpx.AsyncClient,
+    payload: dict[str, Any],
+) -> None:
+    from muchabo.app import app
+
+    async def receive() -> Message:
+        return {"type": "http.request", "body": json.dumps(payload).encode(), "more_body": False}
+
+    async def send(message: Message) -> None:
+        raise OSError("client disconnected")
+
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0", "spec_version": "2.4"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": "/api/bots/demo/run",
+        "raw_path": b"/api/bots/demo/run",
+        "query_string": b"",
+        "headers": [(b"content-type", b"application/json"), (b"accept", b"text/event-stream")],
+        "server": ("test", 80),
+        "client": ("127.0.0.1", 1234),
+        "root_path": "",
+    }
+    with pytest.raises(ClientDisconnect):
+        await app(scope, receive, send)
+    assert app.state.active_streams == 0
+    await asyncio.wait_for(app.state.streams_drained.wait(), 1)

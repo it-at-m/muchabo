@@ -1,12 +1,26 @@
 """Startup, operational probe and resource-lifetime acceptance checks."""
 
 import asyncio
+import runpy
 import threading
+from pathlib import Path
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+
+def test_entrypoint_listens_on_container_interface(monkeypatch: pytest.MonkeyPatch) -> None:
+    import truststore
+    import uvicorn
+
+    options: dict[str, Any] = {}
+    monkeypatch.setattr(truststore, "inject_into_ssl", lambda: None)
+    monkeypatch.setattr(uvicorn, "run", lambda *args, **kwargs: options.update(kwargs))
+    runpy.run_path(str(Path(__file__).resolve().parents[1] / "main.py"), run_name="__main__")
+    assert options["host"] == "0.0.0.0"
+    assert options["port"] == 8080
 
 
 def test_healthz(collector: InMemorySpanExporter) -> None:

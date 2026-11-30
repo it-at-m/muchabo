@@ -7,7 +7,10 @@ is hardcoded and no conversation is retained between requests.
 
 ## Install, check and start
 
-Use stable Python 3.14.4 and uv. From this directory:
+Use stable Python 3.14.4 and uv. For a local process, copy
+`muchabo-backend/.env.example` to `muchabo-backend/.env` and replace its credentials.
+The example localhost URLs assume the external services are running on the same host.
+From this directory:
 
 ```bash
 uv sync --frozen --group dev
@@ -23,7 +26,8 @@ and a local Langfuse span exporter; no live model or telemetry calls are needed.
 
 ## Required configuration
 
-Supply the following through the process environment or an uncommitted local `.env`:
+Supply the following through the process environment or an uncommitted `.env` in
+the working directory (`muchabo-backend/.env` for the commands above):
 
 | Variable | Purpose |
 |----------|---------|
@@ -41,6 +45,8 @@ Supply the following through the process environment or an uncommitted local `.e
 settings. HTTPS is required except loopback HTTP for local validation. Invalid or
 missing settings fail at startup with field names only; credential values are not
 included. Content and media capture remain disabled even when settings come from `.env`.
+Failed requests log fixed categories and, when available, upstream HTTP status codes;
+response bodies and exception messages are not logged.
 
 Live use requires an admin implementation of the
 [spec-read contract](../specs/001-core-agent-backend/contracts/bot-spec-api.md), a dedicated
@@ -108,6 +114,13 @@ Build from repository root so trusted public schemas are packaged:
 docker build -f muchabo-backend/Dockerfile -t muchabo-backend:local .
 docker compose up --build backend
 ```
+
+Compose reads the repository-root `.env`, not `muchabo-backend/.env`. Copy
+`muchabo-backend/.env.example` to the repository-root `.env` and replace the credentials
+and all three localhost URLs with HTTPS endpoints reachable from the container, such as
+deployed service URLs or HTTPS services on the Compose network. A container's `localhost` is the container itself,
+not the host; non-loopback HTTP URLs are rejected by runtime settings. Ensure the
+endpoint certificates are trusted inside the container.
 
 With Podman, use the same root context and Dockerfile:
 

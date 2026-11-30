@@ -5,6 +5,9 @@ import json
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from uuid import UUID, uuid4
+from truststore import inject_into_ssl
+
+inject_into_ssl()  # ensure system CA bundle is available for TLS verification
 
 from ag_ui.core import RunAgentInput
 from fastapi import FastAPI
@@ -123,8 +126,15 @@ async def run_bot(bot_id: str, request: Request) -> Response:
     request_id = str(uuid4())
     attributes = {"request_id": request_id}
 
-    def reject(status: int, code: telemetry.DiagnosticCode, message: str) -> JSONResponse:
-        telemetry.diagnostic(code, attributes)
+    def reject(
+        status: int,
+        code: telemetry.DiagnosticCode,
+        message: str,
+        *,
+        reason: telemetry.DiagnosticReason | None = None,
+        upstream_status: int | None = None,
+    ) -> JSONResponse:
+        telemetry.diagnostic(code, attributes, reason=reason, upstream_status=upstream_status)
         return JSONResponse(
             {"code": code, "message": message, "request_id": request_id}, status_code=status, headers={"X-Request-ID": request_id}
         )
@@ -149,7 +159,7 @@ async def run_bot(bot_id: str, request: Request) -> Response:
             request.app.state.admin, bot_id, request.app.state.settings.admin_access_token.get_secret_value(), request_id
         )
     except PublicError as error:
-        return reject(error.status, error.code, error.message)
+        return reject(error.status, error.code, error.message, reason=error.reason, upstream_status=error.upstream_status)
     attributes.update({"bot_version": spec.version, "model_alias": spec.agent.model or ""})
     if spec.access_policy != "anonymous":
         return reject(403, "ACCESS_DENIED", "This bot is not available for anonymous access.")

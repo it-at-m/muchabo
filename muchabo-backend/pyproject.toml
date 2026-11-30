@@ -14,6 +14,7 @@ dependencies = [
     "pydantic==2.14.1",
     "pydantic-ai-slim[ag-ui,openai,spec]==2.63.0",
     "pydantic-settings==2.16.2",
+    "truststore==0.10.5",
     "uvicorn[standard]==0.54.0",
 ]
 

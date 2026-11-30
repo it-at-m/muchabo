@@ -19,6 +19,8 @@ from pydantic import (
 )
 from pydantic_ai import AgentSpec
 
+from .telemetry import DiagnosticReason
+
 BODY_LIMIT = 64 * 1024
 CONFIG_TIMEOUT = 5
 IDENTIFIER_SCHEMA = {
@@ -55,8 +57,16 @@ AGENT_SCHEMA = {
 class PublicError(Exception):
     """Fixed public HTTP error; never contains producer or validator details."""
 
-    def __init__(self, code: Literal["BOT_UNAVAILABLE", "INVALID_CONFIGURATION", "CONFIGURATION_UNAVAILABLE"]) -> None:
+    def __init__(
+        self,
+        code: Literal["BOT_UNAVAILABLE", "INVALID_CONFIGURATION", "CONFIGURATION_UNAVAILABLE"],
+        *,
+        reason: DiagnosticReason | None = None,
+        upstream_status: int | None = None,
+    ) -> None:
         self.code = code
+        self.reason = reason
+        self.upstream_status = upstream_status
         self.status, self.message = {
             "BOT_UNAVAILABLE": (404, "This bot is not available."),
             "INVALID_CONFIGURATION": (502, "The bot configuration is invalid."),
@@ -111,19 +121,21 @@ async def fetch_bot(client: httpx.AsyncClient, bot_id: str, token: str, request_
                 if response.status_code == 404:
                     raise PublicError("BOT_UNAVAILABLE")
                 if response.status_code != 200:
-                    raise PublicError("CONFIGURATION_UNAVAILABLE")
+                    raise PublicError("CONFIGURATION_UNAVAILABLE", reason="admin_http_error", upstream_status=response.status_code)
                 if response.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
-                    raise PublicError("INVALID_CONFIGURATION")
+                    raise PublicError("INVALID_CONFIGURATION", reason="admin_invalid_response")
                 body = bytearray()
                 async for chunk in response.aiter_bytes():
                     if len(body) + len(chunk) > BODY_LIMIT:
-                        raise PublicError("INVALID_CONFIGURATION")
+                        raise PublicError("INVALID_CONFIGURATION", reason="admin_invalid_response")
                     body.extend(chunk)
                 return BotSpec.model_validate(json.loads(body), context={"bot_id": bot_id})
-    except TimeoutError, httpx.HTTPError:
-        raise PublicError("CONFIGURATION_UNAVAILABLE") from None
+    except TimeoutError, httpx.TimeoutException:
+        raise PublicError("CONFIGURATION_UNAVAILABLE", reason="admin_timeout") from None
+    except httpx.HTTPError:
+        raise PublicError("CONFIGURATION_UNAVAILABLE", reason="admin_network_error") from None
     except ValidationError, ValueError, UnicodeDecodeError, RecursionError:
-        raise PublicError("INVALID_CONFIGURATION") from None
+        raise PublicError("INVALID_CONFIGURATION", reason="admin_invalid_response") from None
 
 
 def export_schemas(destination: Path) -> None:
