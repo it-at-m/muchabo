@@ -7,15 +7,18 @@
 Simplicity limits **how much machinery** a feature uses, never **how well** it meets its
 requirements. Quality obligations (correct behavior, validation at boundaries, error handling,
 security, data protection, accessibility, tests, and documentation) are never reduced for
-simplicity's sake, and quality is never a reason to add machinery such as layers,
-abstractions, wrappers, options, duplicated artifacts, or scaffolding.
+simplicity's sake. Added machinery MUST satisfy a present requirement or applicable quality
+obligation and MUST be justified against simpler existing facilities.
 
 - Simplicity MUST have the highest priority in implementation choices across all four parts,
   while satisfying every applicable requirement and principle. Every feature MUST use the
-  least code that meets its specification; the smallest change that works is the right change.
-- **Traceability:** every new module, class, public function, setting, dependency, and file
-  MUST trace to a requirement of the current specification. Anything that does not trace
-  MUST be removed.
+  simplest maintainable implementation that meets its specification; line count alone MUST NOT
+  determine simplicity.
+- **Traceability:** every added module, class, public function, setting, dependency, and file
+  MUST trace to an accepted feature requirement, an applicable constitutional obligation, or a
+  documented implementation necessity. Additions without such justification MUST be removed.
+  Existing artifacts outside the feature's scope MUST NOT be removed solely because they do
+  not trace to the current specification.
 - **Built-in first:** implementations MUST use built-in features of the chosen frameworks and
   existing libraries before adding custom code. The MuChaBo backend MUST prefer Pydantic AI
   agent specs, capabilities, toolsets, deferred tools for approvals, the AG-UI adapter, MCP
@@ -31,7 +34,9 @@ abstractions, wrappers, options, duplicated artifacts, or scaffolding.
   touches the surface the principle governs (for example, approval rules once a feature adds
   tools). Within a touched surface, the full quality bar applies; untouched surfaces MUST NOT
   receive preparatory scaffolding.
-- Code MUST NOT introduce wrapper layers around Pydantic AI or other core libraries.
+- Code MUST NOT introduce redundant wrapper layers around Pydantic AI or other core libraries.
+  Thin adapters MAY be introduced for a present interface, security, or compatibility requirement
+  when existing facilities do not suffice; the plan MUST document that requirement and assessment.
 - Code MUST NOT introduce abstract base classes, interfaces, factories, or registries for a
   single implementation. An abstraction MUST have a second real use before introduction.
 - Code MUST NOT introduce plugin systems, generic frameworks, custom state-management layers,
@@ -56,7 +61,9 @@ competing with it.
   and handover rules as needed by its specification.
 - The admin backend MUST validate bot specs against the same schema used by the MuChaBo
   backend. Specs MUST be versioned, and the runtime MUST load a spec through the admin
-  backend API at request time and identify the version used for execution.
+  backend API at request time and identify the version used for execution. Published spec versions
+  MUST be immutable. A resumed pending action MUST load its originating version rather than silently
+  adopting the currently active version, as required by the human-oversight principle.
 - Invalid specs MUST fail fast with a clear validation error before bot execution.
 
 **Rationale:** One shared runtime can serve many bots without duplicated implementations.
@@ -94,15 +101,15 @@ competing with it.
   telemetry is emitted.
 - Admin endpoints and routes MUST be protected by Keycloak OAuth 2.0 / OIDC and role-based
   access control. The Spring Boot admin backend MUST enforce role-based access using
-  `@PreAuthorize`. Gateway-to-backend traffic MUST pass validated JWTs for authenticated
-  requests; explicitly permitted anonymous requests MUST retain the anonymous access context
-  required above.
-- Unauthenticated public endpoints for the chat web component MUST reside under `/public/**`
-  (or `refarch.security.public-patterns` where applicable), with strict input validation and
-  rate-limiting considerations. These endpoints MUST use the explicit anonymous access context
-  required above and MUST NOT grant employee privileges.
-- CSRF protection MUST remain enabled unless explicitly whitelisted; the Spring Boot RefArch
-  stack MUST use `refarch.security.csrf-whitelisted` for such exceptions.
+  the component's documented method-level authorisation facilities. Gateway-to-backend traffic
+  MUST pass validated JWTs for authenticated requests; explicitly permitted anonymous requests
+  MUST retain the anonymous access context required above.
+- Unauthenticated public endpoints for the chat web component MUST use explicitly configured
+  public routes, with strict input validation and enforced rate limits. These endpoints MUST
+  use the explicit anonymous access context required above and MUST NOT grant employee privileges.
+- CSRF protection MUST remain enabled unless an exception is explicitly configured and its
+  rationale is documented. RefArch security configuration conventions are recorded in
+  `docs/guide/development-standards.md`.
 
 **Rationale:** Different trust levels require enforced access boundaries and protection of personal data.
 
@@ -110,8 +117,17 @@ competing with it.
 
 - Sensitive tool calls MUST require human approval before execution, using Pydantic AI deferred
   tools and AG-UI interrupts that the MuChaBo frontend renders as approval requests.
-- Approval requirements MUST be defined in the bot spec; approval decisions MUST be bound to
-  the pending action and checked against the approving user's permissions before resumption.
+- Trusted platform or tool policy MUST classify sensitive actions and define their minimum
+  approval requirements. Actions that change external data, disclose restricted data, or commit
+  the caller to a transaction MUST be classified as sensitive. Bot specs MAY strengthen these
+  requirements but MUST NOT weaken them.
+- Bot-specific approval requirements MUST be defined in the bot spec. Pending actions MUST persist
+  their originating bot spec version, tool identity, and exact arguments. Approval decisions MUST
+  be bound to that pending action and checked against the approving user's current permissions
+  and current trusted platform or tool policy before resumption.
+- Resumption MUST use the immutable originating execution context. If that context is unavailable
+  or the action must change, the original approval MUST be invalidated; any replacement action
+  MUST satisfy current approval policy and obtain a new approval where required.
 - Bots MUST support handing a conversation to a human agent, such as Zammad, with full context
   within the authorised scope and data-protection rules. Specs MAY permit taking the
   conversation back after handover.
@@ -179,20 +195,28 @@ competing with it.
   exist only to compare duplicated artifacts with each other.
 - Applicable tests and quality gates MUST pass before merge. Documentation-only changes MUST
   be checked for consistency, references, and formatting.
-- The Spring Boot admin backend MUST pass `mvn clean verify`, including Spotless, PMD,
+- The Spring Boot admin backend MUST pass Maven verification, including Spotless, PMD,
   SpotBugs, and find-sec-bugs checks.
 - Both frontends (`admin-frontend/` and `muchabo-frontend/`) MUST pass ESLint,
-  Prettier, `vue-tsc`, and Vitest (`npm run test`).
-- Supply-chain checks MUST maintain CycloneDX SBOM generation and zero unresolved Trivy
-  vulnerabilities.
+  Prettier, `vue-tsc`, and Vitest. Verification commands are documented in
+  `docs/guide/development-standards.md`.
+- Supply-chain checks MUST maintain CycloneDX SBOM generation and Trivy scanning. Applicable HIGH
+  and CRITICAL findings MUST block merge and release unless a maintainer approves a time-bounded
+  risk treatment for a finding without an available fix, documenting compensating controls and a
+  remediation owner. Applicable lower-severity findings MUST have a tracked remediation decision.
+  False positives and non-applicable findings MUST have documented evidence; suppressions MUST
+  identify an owner and review date. Risk treatments and suppressions MUST be reviewed by that
+  date and MUST NOT silently disable scanning.
 
 **Rationale:** Focused tests and bot evaluations protect contracts and behavior without needless machinery.
 
 ### X. Production Readiness
 
-- Directly selected core libraries, including the agent framework and tracing SDK, MUST use
-  stable major releases and MUST NOT use beta or `0.x` releases. This restriction does not
-  apply to required upstream dependencies or the established supporting stack.
+- The agent framework (Pydantic AI) and tracing SDK (Langfuse) are the core libraries subject to
+  the stable-major requirement: their directly selected versions MUST be stable releases with a
+  major version of at least 1. Other direct dependencies MUST use production-supported releases;
+  a `0.x` version alone does not disqualify a release. Any other direct prerelease dependency MUST
+  have a documented present requirement, compatibility assessment, and maintainer approval.
 - Required upstream dependencies MAY use `0.x` or prerelease versions when required by the
   selected libraries' declared dependency constraints. They MUST remain compatible with those
   constraints and MUST be resolved to exact versions in committed lockfiles. This includes
@@ -251,9 +275,8 @@ The application MUST follow the it@M Reference Architecture (RefArch), separatin
 administration from public citizen-facing interfaces. Both frontends MUST communicate with
 their respective backends through one `refarch-gateway`. All external traffic, including
 public AG-UI chat traffic, MUST route through this gateway; direct exposure of backend
-services is forbidden. Default local ports are `8083` for the gateway, `8081` for the admin
-frontend, `8082` for the chat frontend, `8086` for the admin backend, `8100` for Keycloak,
-and `5432` for PostgreSQL.
+services is forbidden. Local port conventions are documented in
+`docs/guide/development-standards.md`; deployed configuration is authoritative.
 
 Parts MUST communicate only through documented interfaces. The bot spec API defines the admin
 backend-to-runtime boundary; AG-UI defines the runtime-to-chat-frontend boundary. The admin
@@ -266,8 +289,8 @@ coordinated migration path.
 
 The following technology decisions are fixed:
 
-- **Agent framework:** Pydantic AI, current stable major version v2. The MuChaBo backend MUST
-  use Pydantic AI's agent execution rather than a custom agent loop.
+- **Agent framework:** Pydantic AI. The MuChaBo backend MUST use Pydantic AI's agent execution
+  rather than a custom agent loop.
 - **Tracing:** Langfuse, fed by Pydantic AI's built-in OpenTelemetry instrumentation.
 - **Frontend protocol:** AG-UI, through Pydantic AI's built-in backend adapter and an existing
   AG-UI client library on the frontend.
@@ -275,13 +298,12 @@ The following technology decisions are fixed:
 - **Model access:** LiteLLM as the model gateway; runtime model calls MUST use that gateway.
 - **Admin backend:** Java with Spring Boot, under base package `de.muenchen.oss.muchabo`.
 - **Admin persistence:** PostgreSQL as the primary database. All admin-backend schema changes
-  MUST use versioned Flyway SQL migrations (`mvn flyway:migrate`).
+  MUST use versioned Flyway SQL migrations.
 - **Frontend implementation:** Both UIs MUST use TypeScript, Vue 3, Vite, and VueI18n.
-  Vue components MUST use the Composition API with `<script setup lang="ts">`. Translations
-  MUST use ISO-639-1 JSON files in `locales/`, with German (`de`) as the mandatory default.
-- **Admin UI components:** `admin-frontend/` MUST use Vuetify through Vuetify Vite Plugin
-  auto-imports; manual Vuetify component imports in `<script>` are forbidden. PatternLab
-  components MUST NOT be used in the admin frontend.
+  German MUST be the default UI language. Component syntax, translation layout, and import
+  conventions are documented in `docs/guide/development-standards.md`.
+- **Admin UI components:** `admin-frontend/` MUST use Vuetify. PatternLab components MUST NOT
+  be used in the admin frontend.
 - **Chat web component UI:** The chat frontend SHOULD follow the official City of Munich
   corporate design unless an embedding context requires otherwise;
   `@muenchen/muc-patternlab-vue` MAY be used for this. Vuetify MUST NOT be used in the chat
@@ -298,6 +320,11 @@ controllers, respecting the backend responsibilities and documented interface bo
 above. The Spring Boot admin backend MUST support the `local` profile with `stack/` Docker
 Compose and the `no-security` profile for isolated local development.
 
+Operational and component-level conventions in `docs/guide/development-standards.md` MUST be
+followed and kept consistent with component documentation and configuration. They MAY be updated
+through a normal reviewed pull request without a constitutional amendment, provided no
+constitutional principle or fixed technology decision changes.
+
 The project MUST retain its MIT licensing and follow `CODE_OF_CONDUCT.md`. Contributions that
 introduce third-party code or dependencies MUST identify applicable licensing obligations.
 
@@ -310,11 +337,17 @@ and pull request MUST be checked against all applicable principles and architect
 Plans MUST identify affected parts, interfaces, security context, verification, and any spec or
 model evaluation required for activation. Plans MUST list what is explicitly **not built** in the
 feature, and MUST record a simplicity review before tasks are generated: could the same
-behavior and quality be delivered with less code, fewer files, or more built-ins? Any added
+behavior and quality be delivered with a smaller maintained surface or more built-ins? Any added
 complexity, including a new abstraction, new dependency, or custom code where a framework
 built-in exists, MUST be justified in the plan's **Complexity Tracking** section or rejected.
 A justification MUST establish a present requirement and explain why existing facilities do not
 meet it; it MUST NOT waive a prohibition in this constitution.
+
+Task generation MUST include verification required by applicable constitutional obligations even
+when the feature specification does not explicitly request tests. Plans and tasks MUST map each
+acceptance scenario and specified edge case to new or existing tests, identify affected contract
+and integration tests, and include bot evaluation gates where applicable. Optional-test wording
+in generic templates or commands MUST NOT override these obligations.
 
 Pull requests MUST state intended behavior, affected components, verification results, and
 compatibility or migration impact. Reviewers MUST reject unsubstantiated complexity and failing
@@ -348,4 +381,4 @@ justifications, and required quality gates are respected. Amendments MUST identi
 guidance requiring follow-up. The temporary Sync Impact Report MUST be removed before the
 amended constitution is committed.
 
-**Version**: 2.3.0 | **Ratified**: TODO(RATIFICATION_DATE): confirm original adoption date | **Last Amended**: 2026-11-27
+**Version**: 3.0.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-11-30
