@@ -5,6 +5,7 @@ import json
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from uuid import UUID, uuid4
+
 from truststore import inject_into_ssl
 
 inject_into_ssl()  # ensure system CA bundle is available for TLS verification

@@ -40,6 +40,10 @@ fixable = ["ALL"]
 unfixable = []
 dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
 
+[lint.per-file-ignores]
+# truststore must patch ssl before libraries that create TLS contexts are imported
+"muchabo-backend/muchabo/app.py" = ["E402"]
+
 [format]
 quote-style = "double"
 indent-style = "space"

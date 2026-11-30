@@ -12,7 +12,12 @@ from langfuse import propagate_attributes
 from opentelemetry.trace import StatusCode
 from pydantic_ai import Agent, RunCancelled, RunContext, RunTimedOut
 from pydantic_ai.capabilities import AbstractCapability, Instrumentation
-from pydantic_ai.exceptions import ModelAPIError, ModelConnectionError, ModelHTTPError, ModelTimeoutError
+from pydantic_ai.exceptions import (
+    ModelAPIError,
+    ModelConnectionError,
+    ModelHTTPError,
+    ModelTimeoutError,
+)
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.litellm import LiteLLMProvider
 from pydantic_ai.run import AgentRunResult

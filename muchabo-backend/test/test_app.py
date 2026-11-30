@@ -90,17 +90,17 @@ def test_invalid_settings_are_redacted(
     monkeypatch: pytest.MonkeyPatch,
     collector: InMemorySpanExporter,
 ) -> None:
+    from pydantic import ValidationError
+
     from muchabo.app import app
     from muchabo.settings import Settings
-    from pydantic import ValidationError
 
     monkeypatch.setenv(name, value)
     with pytest.raises(ValidationError) as validation:
         Settings()
     assert "distinct-" not in str(validation.value)
-    with pytest.raises(ValueError) as startup:
-        with TestClient(app):
-            pytest.fail("Invalid startup settings were accepted")
+    with pytest.raises(ValueError) as startup, TestClient(app):
+        pytest.fail("Invalid startup settings were accepted")
     assert "distinct-" not in str(startup.value)
 
 
