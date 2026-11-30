@@ -42,6 +42,16 @@
 
 [Gates determined based on constitution file]
 
+Identify affected components, interfaces, security context, and verification obligations.
+Map acceptance scenarios and specified edge cases to new or existing tests, including affected
+contract and integration tests and bot evaluations required before activation.
+
+### Scope and Simplicity Review
+
+- **Not built**: [Explicit exclusions for this feature]
+- **Simplest maintainable approach**: [Assess existing facilities and the maintained surface]
+- **Added complexity**: [Link justified additions to Complexity Tracking, or state none]
+
 ## Project Structure
 
 ### Documentation (this feature)
@@ -105,9 +115,12 @@ directories captured above]
 
 ## Complexity Tracking
 
-> **Fill ONLY if Constitution Check has violations that must be justified**
+> Record added complexity requiring justification under the constitution, even when it is
+> permitted. A justification MUST establish a present requirement and explain why existing
+> facilities do not suffice. Prohibited deviations MUST be corrected or require a constitutional
+> amendment before implementation; this table does not grant exceptions.
 
-| Violation | Why Needed | Simpler Alternative Rejected Because |
+| Added Complexity | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|
-| [e.g., 4th project] | [current need] | [why 3 projects insufficient] |
-| [e.g., Repository pattern] | [specific problem] | [why direct DB access insufficient] |
+| [e.g., thin interface adapter] | [present contract requirement] | [why built-in support is insufficient] |
+| [e.g., new dependency] | [present feature requirement] | [why existing dependencies are insufficient] |
