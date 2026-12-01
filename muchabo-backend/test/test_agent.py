@@ -395,14 +395,27 @@ async def test_disconnect_before_response_start_does_not_block_shutdown(
 async def test_send_failure_after_stream_start_releases_stream(
     client: httpx.AsyncClient,
     payload: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    from muchabo import agent
     from muchabo.app import app
+
+    cleaned = asyncio.Event()
+
+    async def slow(messages: list[ModelMessage], info: AgentInfo) -> AsyncGenerator[str]:
+        try:
+            yield "first"
+            await asyncio.sleep(60)
+        finally:
+            cleaned.set()
+
+    monkeypatch.setattr(agent, "OpenAIChatModel", lambda *args, **kwargs: FunctionModel(stream_function=slow))
 
     async def receive() -> Message:
         return {"type": "http.request", "body": json.dumps(payload).encode(), "more_body": False}
 
     async def send(message: Message) -> None:
-        if message["type"] == "http.response.body":
+        if message["type"] == "http.response.body" and b"TEXT_MESSAGE_CONTENT" in message.get("body", b""):
             raise OSError("client disconnected during stream")
 
     scope = {
@@ -421,5 +434,6 @@ async def test_send_failure_after_stream_start_releases_stream(
     }
     with pytest.raises(ClientDisconnect):
         await app(scope, receive, send)
+    assert cleaned.is_set()
     assert app.state.active_streams == 0
     await asyncio.wait_for(app.state.streams_drained.wait(), 1)

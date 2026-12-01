@@ -173,7 +173,9 @@ async def reply(request: Request, spec: BotSpec, context: CallerContext) -> Stre
             if state.active_streams == 0:
                 state.streams_drained.set()
 
-    response = adapter.streaming_response(consume())
+    stream = consume()
+    request.state.agent_stream = stream
+    response = adapter.streaming_response(stream)
     response.headers["X-Request-ID"] = context.request_id
     response.headers["Cache-Control"] = "no-store"
     return response

@@ -11,7 +11,7 @@ from truststore import inject_into_ssl
 inject_into_ssl()  # ensure system CA bundle is available for TLS verification
 
 from ag_ui.core import RunAgentInput
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from httpx import AsyncClient
 from openai import AsyncOpenAI
 from pydantic import ValidationError
@@ -59,6 +59,16 @@ async def lifespan(application: FastAPI) -> AsyncGenerator[None]:
 
 
 app = FastAPI(title="muchabo backend", lifespan=lifespan)
+
+
+async def close_agent_stream(request: Request) -> AsyncGenerator[None]:
+    """Close the request-local stream after the response lifecycle, including send failures."""
+    try:
+        yield
+    finally:
+        stream = getattr(request.state, "agent_stream", None)
+        if stream is not None:
+            await stream.aclose()
 
 
 @app.get("/api/healthz")
@@ -121,7 +131,7 @@ def validate_input(data: object) -> RunAgentInput:
     return RunAgentInput.model_validate(data)
 
 
-@app.post("/api/bots/{bot_id}/run")
+@app.post("/api/bots/{bot_id}/run", dependencies=[Depends(close_agent_stream, scope="request")])
 async def run_bot(bot_id: str, request: Request) -> Response:
     """Validate transport/input/access, fetch a current spec and deliver one native run."""
     request_id = str(uuid4())
