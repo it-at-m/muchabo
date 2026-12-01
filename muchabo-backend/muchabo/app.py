@@ -99,7 +99,7 @@ def accepts_sse(value: str) -> bool:
     return qualities.get("text/event-stream", qualities.get("text/*", qualities.get("*/*", 0))) > 0
 
 
-def validate_input(data: object) -> RunAgentInput:
+def validate_input(data: object) -> None:
     """Enforce the strict single-text-message scope before native protocol parsing."""
     required = {"threadId", "runId", "messages", "state", "tools", "context"}
     if not isinstance(data, dict) or not required <= set(data) or set(data) - required - {"forwardedProps"}:
@@ -128,7 +128,6 @@ def validate_input(data: object) -> RunAgentInput:
     UUID(message["id"])
     if not isinstance(message["content"], str) or not message["content"].strip() or len(message["content"]) > 16000:
         raise ValueError("Invalid message content")
-    return RunAgentInput.model_validate(data)
 
 
 @app.post("/api/bots/{bot_id}/run", dependencies=[Depends(close_agent_stream, scope="request")])
@@ -161,7 +160,8 @@ async def run_bot(bot_id: str, request: Request) -> Response:
         body.extend(chunk)
     try:
         identifier_adapter.validate_python(bot_id)
-        native_input = validate_input(json.loads(body))
+        validate_input(json.loads(body))
+        native_input = RunAgentInput.model_validate_json(body)
     except ValueError, ValidationError, UnicodeDecodeError, RecursionError:
         return reject(422, "INVALID_REQUEST", "Send one non-empty user text message with valid UUID identifiers.")
     attributes.update({"bot_id": bot_id, "conversation_id": native_input.thread_id, "session_id": native_input.thread_id})
