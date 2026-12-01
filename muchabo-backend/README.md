@@ -38,8 +38,16 @@ the working directory (`muchabo-backend/.env` for the commands above):
 | `LANGFUSE_BASE_URL` | Tracing destination. |
 | `LANGFUSE_PUBLIC_KEY` | Langfuse project public credential. |
 | `LANGFUSE_SECRET_KEY` | Langfuse project secret credential. |
+| `MUCHABO_TRACE_CORRELATION_KEY` | Dedicated 32-byte HMAC key encoded as 64 hexadecimal characters. |
 | `LANGFUSE_OBSERVE_DECORATOR_IO_CAPTURE_ENABLED` | Required `false`. |
 | `LANGFUSE_MEDIA_UPLOAD_ENABLED` | Required `false`. |
+
+Generate the trace-correlation key with `openssl rand -hex 32`, store it as a secret,
+and configure the same value on every runtime instance. Conversation and session IDs
+in logs and traces are HMAC-SHA-256 pseudonyms of the canonical AG-UI thread UUID;
+the original thread ID remains in client-facing protocol events. These pseudonyms are
+still personal data. Rotating the key breaks correlation with traces created under
+the previous key.
 
 `MUCHABO_APP_NAME` and `MUCHABO_LOG_LEVEL` retain optional application-name and log-level
 settings. HTTPS is required except loopback HTTP for local validation. Invalid or

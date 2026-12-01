@@ -5,6 +5,7 @@ import json
 import logging
 from collections.abc import AsyncGenerator
 from typing import Any
+from uuid import uuid4
 
 import httpx
 import pytest
@@ -26,7 +27,7 @@ async def test_integrated_privacy_and_correlation(
 ) -> None:
     from muchabo import agent
     from muchabo.app import app
-    from muchabo.telemetry import ALLOWED_ATTRIBUTES
+    from muchabo.telemetry import ALLOWED_ATTRIBUTES, trace_correlation_id
 
     payload["messages"][0]["content"] = "distinct-caller-personal-secret"
     bot["agent"]["instructions"] = "distinct-instruction-personal-secret"
@@ -44,6 +45,7 @@ async def test_integrated_privacy_and_correlation(
     spans = collector.get_finished_spans()
     assert spans
     serialized = json.dumps([json.loads(span.to_json()) for span in spans]) + caplog.text
+    trace_thread_id = trace_correlation_id(payload["threadId"], app.state.settings.trace_correlation_key)
     for sentinel in [
         "distinct-caller",
         "distinct-instruction",
@@ -55,7 +57,8 @@ async def test_integrated_privacy_and_correlation(
     ]:
         assert sentinel not in serialized
     assert response.headers["x-request-id"] in serialized
-    assert payload["threadId"] in serialized
+    assert payload["threadId"] not in serialized
+    assert trace_thread_id in serialized
     assert "demo" in serialized and "v1" in serialized
     if not failed:
         usage_spans = [span for span in spans if "gen_ai.usage.input_tokens" in (span.attributes or {})]
@@ -72,6 +75,41 @@ async def test_integrated_privacy_and_correlation(
     assert ("RUN_FAILED" if failed else "RUN_FINISHED") in caplog.text
     if failed:
         assert '"reason": "agent_execution_error"' in caplog.text
+
+
+async def test_trace_thread_pseudonym_is_stable_and_not_sent_to_client(
+    client: httpx.AsyncClient,
+    payload: dict[str, Any],
+    collector: InMemorySpanExporter,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    from muchabo import telemetry
+    from muchabo.app import app
+
+    # All digits are a valid UUID representation and can directly encode a phone number.
+    thread_id = "12345678901234567890123456789012"
+    payload["threadId"] = thread_id
+    correlation_id = telemetry.trace_correlation_id(thread_id, app.state.settings.trace_correlation_key)
+    responses = []
+    for _ in range(2):
+        payload["runId"] = str(uuid4())
+        response = await client.post("/api/bots/demo/run", json=payload, headers={"Accept": "text/event-stream"})
+        assert response.status_code == 200
+        assert thread_id in response.text
+        responses.append(response)
+
+    await asyncio.to_thread(app.state.langfuse.flush)
+    spans = [span for span in collector.get_finished_spans() if span.name == "agent_request"]
+    assert len(spans) == 2
+    for span in spans:
+        assert span.attributes is not None
+        assert span.attributes["conversation_id"] == correlation_id
+        assert span.attributes["session_id"] == correlation_id
+    serialized = json.dumps([json.loads(span.to_json()) for span in collector.get_finished_spans()]) + caplog.text
+    assert thread_id not in serialized
+    assert correlation_id in serialized
+    other_thread_id = "12345678901234567890123456789013"
+    assert telemetry.trace_correlation_id(other_thread_id, app.state.settings.trace_correlation_key) != correlation_id
 
 
 async def test_runtime_diagnostics_write_structured_stderr_once(

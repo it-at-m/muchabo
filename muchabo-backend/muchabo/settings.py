@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     langfuse_base_url: SecretStr = Field(validation_alias="LANGFUSE_BASE_URL")
     langfuse_public_key: SecretStr = Field(validation_alias="LANGFUSE_PUBLIC_KEY")
     langfuse_secret_key: SecretStr = Field(validation_alias="LANGFUSE_SECRET_KEY")
+    trace_correlation_key: SecretStr = Field(validation_alias="MUCHABO_TRACE_CORRELATION_KEY")
     observe_io_capture: bool = Field(validation_alias="LANGFUSE_OBSERVE_DECORATOR_IO_CAPTURE_ENABLED")
     media_upload: bool = Field(validation_alias="LANGFUSE_MEDIA_UPLOAD_ENABLED")
 
@@ -56,6 +57,15 @@ class Settings(BaseSettings):
         raw = value.get_secret_value()
         if not raw.strip() or any(char.isspace() for char in raw):
             raise ValueError("Invalid service credential")
+        return value
+
+    @field_validator("trace_correlation_key")
+    @classmethod
+    def validate_trace_correlation_key(cls, value: SecretStr) -> SecretStr:
+        """Require 32 random bytes encoded as 64 hexadecimal characters."""
+        raw = value.get_secret_value()
+        if len(raw) != 64 or any(char not in "0123456789abcdefABCDEF" for char in raw):
+            raise ValueError("Invalid trace correlation key")
         return value
 
     @field_validator("observe_io_capture", "media_upload")

@@ -48,10 +48,12 @@ A fresh typed dataclass is passed through native agent dependencies for every re
 | `tenant` | Server-set `public` for this increment; no internal tenant access. |
 | `roles` | Empty tuple; cannot be supplied or elevated by the caller or bot configuration. |
 | `request_id` | Server-generated UUID; returned as `X-Request-ID`. |
-| `conversation_id` | Validated AG-UI `threadId`; no persistence/resumption semantics. |
-| `session_id` | Same opaque UUID as `conversation_id` for this single-interaction scope. |
+| `conversation_id` | HMAC-SHA-256 pseudonym of the canonical AG-UI `threadId`; no persistence/resumption semantics. |
+| `session_id` | Same pseudonym as `conversation_id` for this single-interaction scope. |
 
-The runtime service credential used to read configuration is separate from caller context and never becomes caller permissions. No incoming identity/role headers or body fields are trusted. Authenticated configurations are rejected before model execution.
+The pseudonym uses domain prefix `muchabo:trace-correlation:v1:` and a dedicated 32-byte key encoded as 64 hexadecimal characters in `MUCHABO_TRACE_CORRELATION_KEY`. All runtime instances share the key for stable cross-instance correlation; rotating it breaks correlation with earlier traces. The original thread ID remains only in AG-UI protocol events and is not exported in logs or traces. These deterministic pseudonyms are still personal data.
+
+The runtime service credential used to read configuration and the trace-correlation key are separate secrets; neither becomes caller permissions. No incoming identity/role headers or body fields are trusted. Authenticated configurations are rejected before model execution.
 
 ## Outcome and lifecycle
 
@@ -69,4 +71,4 @@ request received → body validated → configuration fetched/validated
 
 ## Diagnostic record
 
-Allow only static event/error codes, server request ID, validated UUID conversation/session IDs, bot ID/version, model alias, elapsed time, and available token/cost counts. No prompts, replies, configuration bodies, URLs containing secrets, bearer credentials, personal identity, raw exceptions, or stack traces are emitted. Trace attributes use a fixed allowlist; source-side instrumentation disables message and binary content. These restrictions cover rejected requests as well as executed runs.
+Allow only static event/error codes, server request ID, HMAC-derived conversation/session pseudonyms, bot ID/version, model alias, elapsed time, and available token/cost counts. No caller-supplied thread ID, prompts, replies, configuration bodies, URLs containing secrets, bearer credentials, personal identity, raw exceptions, or stack traces are emitted. Trace attributes use a fixed allowlist; source-side instrumentation disables message and binary content. These restrictions cover rejected requests as well as executed runs.

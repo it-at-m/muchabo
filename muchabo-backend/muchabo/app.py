@@ -164,7 +164,8 @@ async def run_bot(bot_id: str, request: Request) -> Response:
         native_input = RunAgentInput.model_validate_json(body)
     except ValueError, ValidationError, UnicodeDecodeError, RecursionError:
         return reject(422, "INVALID_REQUEST", "Send one non-empty user text message with valid UUID identifiers.")
-    attributes.update({"bot_id": bot_id, "conversation_id": native_input.thread_id, "session_id": native_input.thread_id})
+    trace_conversation_id = telemetry.trace_correlation_id(native_input.thread_id, request.app.state.settings.trace_correlation_key)
+    attributes.update({"bot_id": bot_id, "conversation_id": trace_conversation_id, "session_id": trace_conversation_id})
     try:
         spec = await fetch_bot(
             request.app.state.admin, bot_id, request.app.state.settings.admin_access_token.get_secret_value(), request_id
@@ -180,5 +181,5 @@ async def run_bot(bot_id: str, request: Request) -> Response:
 
     # Replay the already bounded/validated body through the native adapter's public request API.
     native_request = Request(request.scope, receive=receive)
-    context = CallerContext(request_id=request_id, conversation_id=native_input.thread_id, session_id=native_input.thread_id)
+    context = CallerContext(request_id=request_id, conversation_id=trace_conversation_id, session_id=trace_conversation_id)
     return await reply(native_request, spec, context)

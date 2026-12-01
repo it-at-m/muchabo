@@ -30,6 +30,7 @@ def environment(monkeypatch: pytest.MonkeyPatch) -> None:
         "LANGFUSE_BASE_URL": "http://localhost:3000",
         "LANGFUSE_PUBLIC_KEY": "test-public-" + str(uuid4()),
         "LANGFUSE_SECRET_KEY": "test-tracing-secret",
+        "MUCHABO_TRACE_CORRELATION_KEY": "01" * 32,
         "LANGFUSE_OBSERVE_DECORATOR_IO_CAPTURE_ENABLED": "false",
         "LANGFUSE_MEDIA_UPLOAD_ENABLED": "false",
     }

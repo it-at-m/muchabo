@@ -1,15 +1,19 @@
 """Owned native tracing lifecycle and content-free structured diagnostics."""
 
 import asyncio
+import hashlib
+import hmac
 import json
 import logging
 import os
 from typing import Literal
+from uuid import UUID
 
 from langfuse import Langfuse
 from langfuse.types import MaskOtelSpansParams, MaskOtelSpansResult, OtelSpanPatch
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import SpanLimits, TracerProvider
+from pydantic import SecretStr
 from pydantic_ai.models.instrumented import InstrumentationSettings
 
 from .settings import Settings
@@ -69,6 +73,13 @@ ALLOWED_ATTRIBUTES = (
     | frozenset(prefix + key for prefix in ("langfuse.trace.metadata.", "langfuse.observation.metadata.") for key in CORRELATION_FIELDS)
 )
 logger = logging.getLogger("muchabo.runtime")
+
+
+def trace_correlation_id(thread_id: str, key: SecretStr) -> str:
+    """Return a stable pseudonym for a validated thread UUID without exporting it."""
+    canonical_thread_id = str(UUID(thread_id))
+    message = b"muchabo:trace-correlation:v1:" + canonical_thread_id.encode("ascii")
+    return hmac.new(bytes.fromhex(key.get_secret_value()), message, hashlib.sha256).hexdigest()
 
 
 def mask_spans(*, params: MaskOtelSpansParams) -> MaskOtelSpansResult:
