@@ -53,14 +53,15 @@ See the [open issues](#) for a full list of proposed features (and known issues)
 _how can i start and fly this project_
 
 ```bash
-# Install dependencies
-uv sync
-
 # Configure environment variables (copy and edit the example)
-cp .env.example .env
+cp muchabo-backend/.env.example muchabo-backend/.env
+
+# Install dependencies
+cd muchabo-backend
+uv sync --frozen
 
 # Run the project
-uv run python main.py
+uv run --frozen python main.py
 ```
 
 > For template maintenance details (updating the Copier template, Jinja extensions, etc.) see [CONTRIBUTING.md](CONTRIBUTING.md).
