@@ -74,6 +74,42 @@ async def test_integrated_privacy_and_correlation(
         assert '"reason": "agent_execution_error"' in caplog.text
 
 
+async def test_runtime_diagnostics_write_structured_stderr_once(
+    collector: InMemorySpanExporter,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from muchabo import telemetry
+    from muchabo.settings import load_settings
+
+    logger = telemetry.logger
+    monkeypatch.setattr(logger, "handlers", [])
+    monkeypatch.setattr(logging.getLogger(), "handlers", [])
+    initialized: list[tuple[Any, Any, Any]] = []
+    try:
+        initialized.append(telemetry.initialize(load_settings()))
+        telemetry.diagnostic("INVALID_REQUEST", {"request_id": "safe-request", "user_id": "private-user"})
+
+        settings = load_settings().model_copy(update={"log_level": "WARNING"})
+        initialized.append(telemetry.initialize(settings))
+        telemetry.diagnostic("INVALID_REQUEST", {"request_id": "filtered-request"})
+        telemetry.diagnostic("RUN_FAILED", {"request_id": "safe-failure"})
+
+        lines = capsys.readouterr().err.splitlines()
+        records = [json.loads(line) for line in lines]
+        assert [record["event_code"] for record in records] == ["INVALID_REQUEST", "RUN_FAILED"]
+        assert records[0]["request_id"] == "safe-request"
+        assert records[1]["request_id"] == "safe-failure"
+        assert "private-user" not in "\n".join(lines)
+        assert len(logger.handlers) == 1
+        assert logger.level == logging.WARNING
+    finally:
+        for client, provider, _ in initialized:
+            await telemetry.shutdown(client, provider)
+        for handler in logger.handlers:
+            handler.close()
+
+
 @pytest.mark.parametrize("status", [401, 403, 500])
 async def test_admin_failure_diagnostics_are_safe(
     client: httpx.AsyncClient,

@@ -107,6 +107,8 @@ def initialize(settings: Settings) -> tuple[Langfuse, TracerProvider, Instrument
     logging.getLogger("httpx").setLevel(logging.WARNING)
     logging.getLogger("httpcore").setLevel(logging.WARNING)
     logging.getLogger("openai").setLevel(logging.WARNING)
+    if not logger.hasHandlers():
+        logger.addHandler(logging.StreamHandler())
     logger.setLevel(settings.log_level)
     return client, provider, instrumentation
 
