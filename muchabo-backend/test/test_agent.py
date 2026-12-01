@@ -390,3 +390,36 @@ async def test_disconnect_before_response_start_does_not_block_shutdown(
         await app(scope, receive, send)
     assert app.state.active_streams == 0
     await asyncio.wait_for(app.state.streams_drained.wait(), 1)
+
+
+async def test_send_failure_after_stream_start_releases_stream(
+    client: httpx.AsyncClient,
+    payload: dict[str, Any],
+) -> None:
+    from muchabo.app import app
+
+    async def receive() -> Message:
+        return {"type": "http.request", "body": json.dumps(payload).encode(), "more_body": False}
+
+    async def send(message: Message) -> None:
+        if message["type"] == "http.response.body":
+            raise OSError("client disconnected during stream")
+
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0", "spec_version": "2.4"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": "/api/bots/demo/run",
+        "raw_path": b"/api/bots/demo/run",
+        "query_string": b"",
+        "headers": [(b"content-type", b"application/json"), (b"accept", b"text/event-stream")],
+        "server": ("test", 80),
+        "client": ("127.0.0.1", 1234),
+        "root_path": "",
+    }
+    with pytest.raises(ClientDisconnect):
+        await app(scope, receive, send)
+    assert app.state.active_streams == 0
+    await asyncio.wait_for(app.state.streams_drained.wait(), 1)
