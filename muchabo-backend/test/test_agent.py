@@ -3,6 +3,7 @@
 import asyncio
 import copy
 import json
+import logging
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 from typing import Any
@@ -113,6 +114,31 @@ async def test_transport_rejections(client: httpx.AsyncClient, body: bytes, head
     assert not app.state.admin_requests
     assert app.state.controlled_model.last_model_request_parameters is None
     assert response.json()["request_id"] == response.headers["x-request-id"]
+
+
+async def test_utf16_json_is_rejected_with_sanitized_response(
+    client: httpx.AsyncClient,
+    payload: dict[str, Any],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    from muchabo.app import app
+
+    caplog.set_level(logging.INFO, logger="muchabo.runtime")
+    private_content = "utf16-private-input-secret"
+    payload["messages"][0]["content"] = private_content
+    response = await client.post(
+        "/api/bots/demo/run",
+        content=json.dumps(payload).encode("utf-16"),
+        headers={"Content-Type": "application/json", "Accept": "text/event-stream"},
+    )
+
+    assert response.status_code == 422
+    assert response.json()["code"] == "INVALID_REQUEST"
+    assert response.json()["request_id"] == response.headers["x-request-id"]
+    assert private_content not in response.text
+    assert private_content not in caplog.text
+    assert not app.state.admin_requests
+    assert app.state.controlled_model.last_model_request_parameters is None
 
 
 async def test_authenticated_bot_denied(client: httpx.AsyncClient, bot: dict[str, Any], payload: dict[str, Any]) -> None:
