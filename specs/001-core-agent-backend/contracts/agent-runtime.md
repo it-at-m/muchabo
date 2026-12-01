@@ -10,6 +10,7 @@ Send `Content-Type: application/json` and `Accept: text/event-stream`. Use [requ
 
 - Body limit: 64 KiB; larger payloads return `413` before execution.
 - One non-whitespace user text message, at most 16,000 characters; identifiers must be UUIDs.
+- `protocolVersion` may be omitted for legacy callers or set to `"1.0"` by AG-UI 1.0 clients; native `RunAgentInput` validation applies.
 - `state={}`, `tools=[]`, `context=[]`; `forwardedProps` omitted or `{}`.
 - No extra identity, role, instruction, context, tool, or history fields. Path ID selects a bot, never a model/provider URL.
 - Callers cannot submit bot configuration. It comes solely from the admin contract.

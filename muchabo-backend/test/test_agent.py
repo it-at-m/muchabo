@@ -28,6 +28,7 @@ def events(response: httpx.Response) -> list[Any]:
 
 
 async def test_controlled_reply(client: httpx.AsyncClient, payload: dict[str, Any]) -> None:
+    assert payload["protocolVersion"] == "1.0"
     response = await client.post("/api/bots/demo/run", json=payload, headers={"Accept": "text/event-stream"})
     parsed = events(response)
     assert "".join(event.delta for event in parsed if event.type == EventType.TEXT_MESSAGE_CONTENT) == "Hello."
@@ -36,6 +37,16 @@ async def test_controlled_reply(client: httpx.AsyncClient, payload: dict[str, An
     assert parsed[0].thread_id == payload["threadId"]
     UUID(response.headers["X-Request-ID"])
     assert response.headers["cache-control"] == "no-store"
+
+
+async def test_legacy_request_without_protocol_version(
+    client: httpx.AsyncClient,
+    payload: dict[str, Any],
+) -> None:
+    payload.pop("protocolVersion")
+    response = await client.post("/api/bots/demo/run", json=payload, headers={"Accept": "text/event-stream"})
+
+    assert events(response)[0].thread_id == payload["threadId"]
 
 
 @pytest.mark.parametrize(
@@ -53,7 +64,7 @@ async def test_controlled_reply(client: httpx.AsyncClient, payload: dict[str, An
         ("forwardedProps", None),
         ("forwardedProps", {"roles": ["employee"]}),
         ("roles", ["employee"]),
-        ("protocolVersion", "1.0"),
+        ("protocolVersion", 1),
     ],
 )
 async def test_invalid_top_level(client: httpx.AsyncClient, payload: dict[str, Any], field: str, value: object) -> None:

@@ -102,7 +102,7 @@ def accepts_sse(value: str) -> bool:
 def validate_input(data: object) -> None:
     """Enforce the strict single-text-message scope before native protocol parsing."""
     required = {"threadId", "runId", "messages", "state", "tools", "context"}
-    if not isinstance(data, dict) or not required <= set(data) or set(data) - required - {"forwardedProps"}:
+    if not isinstance(data, dict) or not required <= set(data) or set(data) - required - {"forwardedProps", "protocolVersion"}:
         raise ValueError("Invalid request")
     for key in ("threadId", "runId"):
         if not isinstance(data[key], str):

@@ -28,8 +28,8 @@ and [the AG-UI boundary](../../specs/001-core-agent-backend/contracts/agent-runt
   example reader/writer roles are not evidence of this production policy. Operators
   own token delivery and renewal; invalid/expired tokens fail closed.
 - Frontend consumer: add/use the native AG-UI client and run the shared request/event
-  fixture conformance checks, including camelCase fields and exclusive terminal
-  outcomes. The current frontend scaffold has no AG-UI integration.
+  fixture conformance checks, including `protocolVersion: "1.0"`, camelCase fields,
+  and exclusive terminal outcomes. The current frontend scaffold has no AG-UI integration.
 - Activation owner: require passing bot/model evaluation and regression evidence
   before activating a spec or model change. Runtime consumer mocks are not that
   evidence and do not prove a live producer or frontend deployment.
