@@ -1,0 +1,242 @@
+{
+  "references": {
+    "model": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "example-model"
+    },
+    "server": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "example-server",
+      "url": "https://example.invalid/mcp"
+    },
+    "tools": [
+      { "id": "00000000-0000-4000-8000-000000000003", "name": "search" },
+      { "id": "00000000-0000-4000-8000-000000000004", "name": "lookup" }
+    ]
+  },
+  "cases": [
+    {
+      "id": "valid-no-tools",
+      "adminExpected": "accept",
+      "runtimeExpected": "accept",
+      "request": {
+        "name": "Example chatbot",
+        "configuration": {
+          "modelId": "00000000-0000-4000-8000-000000000001",
+          "prompt": "Answer the user's question.",
+          "temperature": 0.7,
+          "version": "v1"
+        }
+      }
+    },
+    {
+      "id": "valid-default-and-inactive-tools",
+      "adminExpected": "accept",
+      "runtimeExpected": "accept",
+      "request": {
+        "name": "Example chatbot",
+        "configuration": {
+          "modelId": "00000000-0000-4000-8000-000000000001",
+          "prompt": "Use the configured tools.",
+          "temperature": 0.7,
+          "version": "v1",
+          "tools": [
+            { "toolId": "00000000-0000-4000-8000-000000000003" },
+            { "toolId": "00000000-0000-4000-8000-000000000004", "active": false }
+          ]
+        }
+      }
+    },
+    {
+      "id": "valid-empty-whitespace-and-unbounded-temperature",
+      "adminExpected": "accept",
+      "runtimeExpected": "accept",
+      "request": {
+        "name": "  ",
+        "configuration": {
+          "modelId": "00000000-0000-4000-8000-000000000001",
+          "prompt": "",
+          "temperature": -1,
+          "version": ""
+        }
+      }
+    },
+    {
+      "id": "valid-name-and-version-at-length-limit",
+      "adminExpected": "accept",
+      "runtimeExpected": "accept",
+      "request": {
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "configuration": {
+          "modelId": "00000000-0000-4000-8000-000000000001",
+          "prompt": "Example",
+          "temperature": 0,
+          "version": "vvvvvvvvvvvvvvvvvvvv"
+        }
+      }
+    },
+    {
+      "id": "valid-decomposed-unicode",
+      "adminExpected": "accept",
+      "runtimeExpected": "accept",
+      "request": {
+        "name": "Cafe\u0301",
+        "configuration": {
+          "modelId": "00000000-0000-4000-8000-000000000001",
+          "prompt": "Cafe\u0301",
+          "temperature": 0.7,
+          "version": "v1"
+        }
+      }
+    },
+    {
+      "id": "invalid-missing-prompt",
+      "adminExpected": "reject",
+      "runtimeExpected": "reject",
+      "request": {
+        "name": "Example chatbot",
+        "configuration": {
+          "modelId": "00000000-0000-4000-8000-000000000001",
+          "temperature": 0.7,
+          "version": "v1"
+        }
+      }
+    },
+    {
+      "id": "invalid-temperature-string",
+      "adminExpected": "reject",
+      "runtimeExpected": "reject",
+      "request": {
+        "name": "Example chatbot",
+        "configuration": {
+          "modelId": "00000000-0000-4000-8000-000000000001",
+          "prompt": "Example",
+          "temperature": "0.7",
+          "version": "v1"
+        }
+      }
+    },
+    {
+      "id": "invalid-null-active",
+      "adminExpected": "reject",
+      "runtimeExpected": "reject",
+      "request": {
+        "name": "Example chatbot",
+        "configuration": {
+          "modelId": "00000000-0000-4000-8000-000000000001",
+          "prompt": "Example",
+          "temperature": 0.7,
+          "version": "v1",
+          "tools": [{ "toolId": "00000000-0000-4000-8000-000000000003", "active": null }]
+        }
+      }
+    },
+    {
+      "id": "invalid-duplicate-tool",
+      "adminExpected": "reject",
+      "runtimeExpected": "reject",
+      "request": {
+        "name": "Example chatbot",
+        "configuration": {
+          "modelId": "00000000-0000-4000-8000-000000000001",
+          "prompt": "Example",
+          "temperature": 0.7,
+          "version": "v1",
+          "tools": [
+            { "toolId": "00000000-0000-4000-8000-000000000003", "active": true },
+            { "toolId": "00000000-0000-4000-8000-000000000003", "active": false }
+          ]
+        }
+      }
+    },
+    {
+      "id": "invalid-name-over-length-limit",
+      "adminExpected": "reject",
+      "runtimeExpected": "not-applicable",
+      "request": {
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "configuration": {
+          "modelId": "00000000-0000-4000-8000-000000000001",
+          "prompt": "Example",
+          "temperature": 0,
+          "version": "v1"
+        }
+      }
+    },
+    {
+      "id": "invalid-version-over-length-limit",
+      "adminExpected": "reject",
+      "runtimeExpected": "reject",
+      "request": {
+        "name": "Example chatbot",
+        "configuration": {
+          "modelId": "00000000-0000-4000-8000-000000000001",
+          "prompt": "Example",
+          "temperature": 0,
+          "version": "vvvvvvvvvvvvvvvvvvvvv"
+        }
+      }
+    },
+    {
+      "id": "invalid-missing-model",
+      "adminExpected": "reject",
+      "runtimeExpected": "not-applicable",
+      "request": {
+        "name": "Example chatbot",
+        "configuration": {
+          "modelId": "00000000-0000-4000-8000-000000000099",
+          "prompt": "Example",
+          "temperature": 0.7,
+          "version": "v1"
+        }
+      }
+    },
+    {
+      "id": "invalid-naive-created-at",
+      "adminExpected": "not-applicable",
+      "runtimeExpected": "reject",
+      "resolvedOverrides": { "createdAt": "2026-12-01T00:00:00" },
+      "request": {
+        "name": "Example chatbot",
+        "configuration": {
+          "modelId": "00000000-0000-4000-8000-000000000001",
+          "prompt": "Example",
+          "temperature": 0.7,
+          "version": "v1"
+        }
+      }
+    },
+    {
+      "id": "invalid-credential-server",
+      "adminExpected": "not-applicable",
+      "runtimeExpected": "reject",
+      "resolvedOverrides": { "toolServerUrl": "https://user:secret@example.invalid/mcp" },
+      "request": {
+        "name": "Example chatbot",
+        "configuration": {
+          "modelId": "00000000-0000-4000-8000-000000000001",
+          "prompt": "Example",
+          "temperature": 0.7,
+          "version": "v1",
+          "tools": [{ "toolId": "00000000-0000-4000-8000-000000000003" }]
+        }
+      }
+    },
+    {
+      "id": "invalid-query-server",
+      "adminExpected": "not-applicable",
+      "runtimeExpected": "reject",
+      "resolvedOverrides": { "toolServerUrl": "https://example.invalid/mcp?token=secret" },
+      "request": {
+        "name": "Example chatbot",
+        "configuration": {
+          "modelId": "00000000-0000-4000-8000-000000000001",
+          "prompt": "Example",
+          "temperature": 0.7,
+          "version": "v1",
+          "tools": [{ "toolId": "00000000-0000-4000-8000-000000000003" }]
+        }
+      }
+    }
+  ]
+}
