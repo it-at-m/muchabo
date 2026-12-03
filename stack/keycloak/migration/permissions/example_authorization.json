@@ -16,6 +16,16 @@
       "name": "REFARCH_THEENTITY_DELETE",
       "type": "backend",
       "scopes": []
+    },
+    {
+      "name": "MUCHABO_CHATBOT_READ",
+      "type": "backend",
+      "scopes": []
+    },
+    {
+      "name": "MUCHABO_CHATBOT_WRITE",
+      "type": "backend",
+      "scopes": []
     }
   ],
   "policies": [
@@ -65,6 +75,26 @@
       "config": {
         "resources": "[\"REFARCH_THEENTITY_READ\"]",
         "applyPolicies": "[\"rolepolicy_writer\",\"rolepolicy_reader\"]"
+      }
+    },
+    {
+      "name": "permission_MUCHABO_CHATBOT_READ",
+      "type": "resource",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"MUCHABO_CHATBOT_READ\"]",
+        "applyPolicies": "[\"rolepolicy_writer\",\"rolepolicy_reader\"]"
+      }
+    },
+    {
+      "name": "permission_MUCHABO_CHATBOT_WRITE",
+      "type": "resource",
+      "logic": "POSITIVE",
+      "decisionStrategy": "AFFIRMATIVE",
+      "config": {
+        "resources": "[\"MUCHABO_CHATBOT_WRITE\"]",
+        "applyPolicies": "[\"rolepolicy_writer\"]"
       }
     }
   ],

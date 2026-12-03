@@ -12,7 +12,7 @@ This document describes the application schema reconstructable from the existing
 
 Project-relative base paths for the following source references:
 
-- **J**: `admin-backend/src/main/java/de/muenchen/oss/refarch/backend/`.
+- **J**: `../../admin-backend/src/main/java/de/muenchen/oss/muchabo`.
 - **M**: `admin-backend/src/main/resources/db/migration/`.
 
 The schema source is M `schema/V001__TheEntity_schema.sql`, `schema/V002__Project_Init.sql`, and `schema/V003__Add_MCP.sql`. Entity mapping and Bean Validation supplement these database rules. M `testdata/R__Testdata.sql` modifies example data only.

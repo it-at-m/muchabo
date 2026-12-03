@@ -8,3 +8,8 @@ dist
 build
 .env
 .env.*
+node_modules/
+Dockerfile*
+.dockerignore
+*.log*
+coverage/

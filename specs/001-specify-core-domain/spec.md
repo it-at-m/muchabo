@@ -144,7 +144,7 @@ The feature is implemented in `admin-backend/` as merged by PR #29. Each require
 | FR-014–016 | `theentity/TheEntity.java`, `theentity/dto/TheEntityRequestDTO.java`, `TheEntityController.java`, `TheEntityService.java`, `security/Authorities.java`; `schema/V001__TheEntity_schema.sql` |
 | FR-017 | This specification together with [data-model.md](data-model.md) |
 
-Schema-level rules (FR-001–012) are additionally verified by `admin-backend/src/test/java/de/muenchen/oss/refarch/backend/CoreDomainSchemaIntegrationTest`, which runs against the Flyway-managed schema (V001–V003).
+Schema-level rules (FR-001–012) are additionally verified by `../../admin-backend/src/test/java/de/muenchen/oss/muchabo`, which runs against the Flyway-managed schema (V001–V003).
 
 ### Key Entities *(include if feature involves data)*
 

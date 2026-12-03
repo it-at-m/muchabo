@@ -78,6 +78,45 @@ jobs:
           platforms: "linux/amd64,linux/arm64"
           registry-password: ${{ secrets.GITHUB_TOKEN }}
           registry-username: ${{ github.actor }}
+  frontend-provider-contract:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: it-at-m/lhm_actions/action-templates/actions/action-checkout@54b32c7d11363cad45838c9a3d8a8560b93f0e8c # v1.5.4
+      - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5.0.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d68200220 # v4.4.0
+        with:
+          node-version: '26.13.0'
+          cache: npm
+          cache-dependency-path: admin-frontend/package-lock.json
+      - name: Install frontend dependencies
+        working-directory: admin-frontend
+        run: npm ci
+      - name: Export provider OpenAPI
+        working-directory: admin-backend
+        run: mvn -Dtest=BotSpecContractTest#exportOpenApi -Dexport.openapi=true test
+      - name: Generate frontend client
+        working-directory: admin-frontend
+        run: npm run pre-build
+      - name: Run provider and generated client contract
+        working-directory: admin-backend
+        run: mvn -Dtest=FrontendContractIntegrationTest -Dfrontend.contract=true test
+      - name: Require provider contract execution
+        working-directory: admin-backend
+        run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          report = ET.parse('target/surefire-reports/TEST-de.muenchen.oss.muchabo.chatbot.FrontendContractIntegrationTest.xml').getroot()
+          assert int(report.get('tests', '0')) > 0
+          assert int(report.get('skipped', '0')) == 0
+          assert int(report.get('failures', '0')) == 0
+          assert int(report.get('errors', '0')) == 0
+          PY
   build-python:
     if: ${{ needs.build-check-changed-files.outputs.packages != '' && needs.build-check-changed-files.outputs.packages != '[]' && contains(needs.build-check-changed-files.outputs.packages, 'muchabo-backend') }}
     needs: build-check-changed-files

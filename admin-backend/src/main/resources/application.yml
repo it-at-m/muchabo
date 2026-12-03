@@ -71,6 +71,8 @@ springdoc:
 logging:
   level:
     root: info
+    # JDBC exception messages may contain rejected values; chatbot failures log only SQL state.
+    org.hibernate.orm.jdbc.error: "OFF"
   structured:
     format:
       console: logstash

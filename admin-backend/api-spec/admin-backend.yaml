@@ -7,6 +7,8 @@ servers:
 - url: http://localhost:8086
   description: Generated server url
 tags:
+- name: chatbot-controller
+  description: Administrative creation and retrieval of chatbot configurations.
 - name: Actuator
   description: Monitor and interact
   externalDocs:
@@ -145,6 +147,84 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TheEntityResponseDTO"
+      security:
+      - bearerAuth: []
+  /chatbots:
+    post:
+      tags:
+      - chatbot-controller
+      summary: Create a chatbot with its initial configuration
+      description: Creates a chatbot and its initial configuration.
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatbotCreateRequestDTO"
+        required: true
+      responses:
+        "201":
+          description: Chatbot and configuration created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatbotResponseDTO"
+        "400":
+          description: Invalid configuration or reference; fields identifies invalid
+            inputs
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Authentication required
+        "403":
+          description: Administrative write permission required
+        "500":
+          description: Creation could not be completed
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      security:
+      - bearerAuth: []
+  /chatbots/{chatbotId}:
+    get:
+      tags:
+      - chatbot-controller
+      summary: Retrieve a chatbot and its configurations
+      description: Retrieves a chatbot and all of its recorded configurations.
+      operationId: get
+      parameters:
+      - name: chatbotId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: Chatbot found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatbotResponseDTO"
+        "400":
+          description: Stored configuration contains an invalid tool reference
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Authentication required
+        "403":
+          description: Administrative read permission required
+        "404":
+          description: Chatbot not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
       security:
       - bearerAuth: []
   /actuator:
@@ -307,6 +387,170 @@ components:
           format: uuid
         textAttribute:
           type: string
+    ChatbotConfigurationDTO:
+      required:
+      - modelId
+      - prompt
+      - temperature
+      - version
+      type: object
+      properties:
+        prompt:
+          type: string
+        temperature:
+          type: number
+          format: double
+        version:
+          maxLength: 20
+          minLength: 0
+          type: string
+        modelId:
+          type: string
+          format: uuid
+        tools:
+          type: array
+          description: Each toolId may occur only once; omitted active states default
+            to true
+          items:
+            $ref: "#/components/schemas/ChatbotToolRequestDTO"
+      description: Configuration submitted when creating a chatbot.
+    ChatbotCreateRequestDTO:
+      required:
+      - configuration
+      - name
+      type: object
+      properties:
+        name:
+          maxLength: 100
+          minLength: 0
+          type: string
+        configuration:
+          $ref: "#/components/schemas/ChatbotConfigurationDTO"
+      description: A chatbot and its initial configuration.
+    ChatbotToolRequestDTO:
+      required:
+      - toolId
+      type: object
+      properties:
+        toolId:
+          type: string
+          format: uuid
+        active:
+          type: boolean
+          default: true
+      description: Each toolId may occur only once; omitted active states default
+        to true
+    ProblemDetail:
+      type: object
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri
+        properties:
+          type: object
+          additionalProperties:
+            type: object
+    BotSpecificationDTO:
+      required:
+      - createdAt
+      - id
+      - modelId
+      - modelName
+      - prompt
+      - temperature
+      - tools
+      - version
+      type: object
+      properties:
+        prompt:
+          type: string
+        temperature:
+          type: number
+          format: double
+        version:
+          maxLength: 20
+          minLength: 0
+          type: string
+        id:
+          type: string
+          format: uuid
+        modelId:
+          type: string
+          format: uuid
+        modelName:
+          maxLength: 100
+          minLength: 0
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        tools:
+          type: array
+          description: Each toolId may occur only once in a configuration
+          items:
+            $ref: "#/components/schemas/ResolvedToolDTO"
+      description: "A resolved, unpublished bot configuration and its referenced tools."
+    ChatbotResponseDTO:
+      required:
+      - configurations
+      - id
+      - name
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          maxLength: 100
+          minLength: 0
+          type: string
+        configurations:
+          type: array
+          items:
+            $ref: "#/components/schemas/BotSpecificationDTO"
+      description: A chatbot and its recorded configurations.
+    ResolvedToolDTO:
+      required:
+      - active
+      - name
+      - serverId
+      - serverName
+      - serverUrl
+      - toolId
+      type: object
+      properties:
+        toolId:
+          type: string
+          format: uuid
+        name:
+          maxLength: 100
+          minLength: 0
+          type: string
+        serverId:
+          type: string
+          format: uuid
+        serverName:
+          maxLength: 100
+          minLength: 0
+          type: string
+        serverUrl:
+          maxLength: 255
+          minLength: 0
+          type: string
+          description: "Server address without user-info, query, or fragment"
+        active:
+          type: boolean
+      description: Each toolId may occur only once in a configuration
     PageMetadata:
       type: object
       properties:
