@@ -22,7 +22,8 @@ The conventional local port is `8086`; deployed configuration is authoritative.
 
 - Run `mvn clean verify`, including Spotless, PMD, SpotBugs, and Find Security Bugs.
 - Use versioned Flyway SQL migrations for admin schema changes. Run `mvn flyway:migrate` with
-  the appropriate database configuration for explicit migration execution.
+  the appropriate database configuration and `-Dflyway.locations=classpath:db/migration/schema`
+  for explicit migration execution.
 
 ## Container Deployment
 
