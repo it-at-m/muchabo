@@ -64,9 +64,13 @@ competing with it.
   backend API at request time and identify the version used for execution. Published spec versions
   MUST be immutable. A resumed pending action MUST load its originating version rather than silently
   adopting the currently active version, as required by the human-oversight principle.
+- The admin backend MUST be the single source of truth for the bot specification schema and API contract. Bot specification DTOs and their validation constraints MUST be defined in the admin backend. The admin backend MUST validate bot specs against these definitions before accepting or publishing them.
+- The admin backend MUST expose the bot specification contract through its OpenAPI specification. The OpenAPI specification MUST be used to generate the admin frontend API client and types. The MuChaBo backend MUST consume the same authoritative contract and MUST NOT independently define or maintain a competing bot specification schema. Generated models and types SHOULD be used in the respective consumers where supported. Runtime validation MUST enforce the constraints defined by the authoritative contract, including constraints that cannot be fully expressed in OpenAPI.
+- Specs MUST be versioned, and the runtime MUST load a spec through the admin backend API at request time and identify the version used for execution. Published spec versions MUST be immutable. A resumed pending action MUST load its originating version rather than silently adopting the currently active version, as required by the human-oversight principle.
 - Invalid specs MUST fail fast with a clear validation error before bot execution.
 
-**Rationale:** One shared runtime can serve many bots without duplicated implementations.
+
+**Rationale:** One authoritative bot specification contract enables consistent validation and generation across all platform components while allowing one shared runtime to serve many bots without duplicated implementations.
 
 ### III. Stateless, Scalable Runtime
 
@@ -297,6 +301,7 @@ The following technology decisions are fixed:
 - **External tools:** MCP, through Pydantic AI's built-in MCP support.
 - **Model access:** LiteLLM as the model gateway; runtime model calls MUST use that gateway.
 - **Admin backend:** Java with Spring Boot, under base package `de.muenchen.oss.muchabo`.
+  MapStruct MUST be used for mapping between DTOs and domain models within the admin backend. Mapping implementations MUST use MapStruct-generated code; manually implemented mapping logic MUST NOT be used where MapStruct can handle the mapping. Mapping and validation MUST remain separate responsibilities.
 - **Admin persistence:** PostgreSQL as the primary database. All admin-backend schema changes
   MUST use versioned Flyway SQL migrations.
 - **Frontend implementation:** Both UIs MUST use TypeScript, Vue 3, Vite, and VueI18n.
@@ -381,4 +386,4 @@ justifications, and required quality gates are respected. Amendments MUST identi
 guidance requiring follow-up. The temporary Sync Impact Report MUST be removed before the
 amended constitution is committed.
 
-**Version**: 3.0.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-11-30
+**Version**: 3.1.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-12-01

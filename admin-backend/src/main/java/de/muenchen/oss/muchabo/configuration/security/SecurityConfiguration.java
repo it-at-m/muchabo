@@ -1,0 +1,88 @@
+package de.muenchen.oss.muchabo.configuration.security;
+
+import de.muenchen.oss.muchabo.security.Authorities;
+import jakarta.servlet.DispatcherType;
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.restclient.autoconfigure.RestClientAutoConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.expression.WebExpressionAuthorizationManager;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.AndRequestMatcher;
+import org.springframework.security.web.util.matcher.DispatcherTypeRequestMatcher;
+
+/// The central class for configuration of all security aspects. Configures all endpoints to require
+/// authentication via access token. (except the Spring Boot Actuator endpoints) Additionally it
+/// configures the use of role-based authorization (via application.yml) or
+/// [KeycloakPermissionsAuthoritiesConverter] (when profile "keycloak-permissions" is set).
+@RequiredArgsConstructor
+@Configuration
+@EnableWebSecurity
+@EnableMethodSecurity(securedEnabled = true)
+@Import(RestClientAutoConfiguration.class)
+@Slf4j
+public class SecurityConfiguration {
+    private final Optional<KeycloakPermissionsAuthoritiesConverter> keycloakPermissionsAuthoritiesConverter;
+
+    @Bean
+    @Profile("!no-security")
+    public SecurityFilterChain filterChain(final HttpSecurity http) throws Exception {
+        http
+                .authorizeHttpRequests((requests) -> requests.requestMatchers(
+                        new AndRequestMatcher(new DispatcherTypeRequestMatcher(DispatcherType.ERROR),
+                                PathPatternRequestMatcher.withDefaults().matcher("/error")),
+                        // allow access to /actuator/info
+                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/actuator/info"),
+                        // allow access to /actuator/health for OpenShift Health Check
+                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/actuator/health"),
+                        // allow access to /actuator/health/liveness for OpenShift Liveness Check
+                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/actuator/health/liveness"),
+                        // allow access to /actuator/health/readiness for OpenShift Readiness Check
+                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/actuator/health/readiness"),
+                        // allow access to opean-api endpoints
+                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/v3/api-docs"),
+                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/v3/api-docs.yaml"),
+                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/v3/api-docs/**"),
+                        // allow access to swagger-ui
+                        PathPatternRequestMatcher.withDefaults().matcher("/swagger-ui/**"),
+                        // allow access to SBOM endpoints
+                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/actuator/sbom"),
+                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/actuator/sbom/application"),
+                        // allow access to /actuator/metrics for Prometheus monitoring in OpenShift
+                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/actuator/metrics"))
+                        .permitAll())
+                // Reject unauthorized requests before request-body validation can disclose details.
+                .authorizeHttpRequests((requests) -> requests
+                        .requestMatchers(PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/chatbots"))
+                        .access(new WebExpressionAuthorizationManager(Authorities.CHATBOT_CREATE))
+                        .requestMatchers(PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/chatbots/**"))
+                        .access(new WebExpressionAuthorizationManager(Authorities.CHATBOT_GET))
+                        .anyRequest()
+                        .authenticated())
+                .oauth2ResourceServer(oAuth2ResourceServerConfigurer -> keycloakPermissionsAuthoritiesConverter.ifPresentOrElse(
+                        converter -> oAuth2ResourceServerConfigurer.jwt(jwtConfigurer -> {
+                            log.info("Using permission-based authorization. Start without 'keycloak-permissions' profile to use role-based authorization.");
+                            final JwtAuthenticationConverter jwtAuthenticationConverter = new JwtAuthenticationConverter();
+                            jwtAuthenticationConverter.setJwtGrantedAuthoritiesConverter(converter);
+                            jwtConfigurer.jwtAuthenticationConverter(jwtAuthenticationConverter);
+                        }),
+                        () -> {
+                            log.info("Using role-based authorization. Start with 'keycloak-permissions' profile to use permission-based authorization.");
+                            oAuth2ResourceServerConfigurer.jwt(Customizer.withDefaults());
+                        }));
+
+        return http.build();
+    }
+
+}

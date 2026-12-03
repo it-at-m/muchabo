@@ -15,6 +15,18 @@
           "useSingleRequestParameter": false,
           "validationAttributes": true
         }
+      },
+      "runtime-models": {
+        "generatorName": "python",
+        "glob": "../admin-backend/api-spec/*.yaml",
+        "output": "#{cwd}/../muchabo-backend",
+        "globalProperty": "models=BotSpecificationDTO:ResolvedToolDTO,modelDocs=false,modelTests=false",
+        "additionalProperties": {
+          "packageName": "muchabo_contract",
+          "generateSourceCodeOnly": true,
+          "library": "httpx",
+          "disallowAdditionalPropertiesIfNotPresent": false
+        }
       }
     }
   }

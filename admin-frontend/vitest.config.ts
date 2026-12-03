@@ -10,6 +10,7 @@ export default defineConfig((configEnv) =>
     defineConfig({
       test: {
         environment: "jsdom",
+        exclude: ["**/node_modules/**", "**/tests/contract/**"],
         root: fileURLToPath(new URL("./", import.meta.url)),
         server: {
           deps: {
