@@ -1,4 +1,4 @@
-FROM node:22.22.2-alpine AS builder
+FROM node:26.13.0-alpine AS builder
 
 WORKDIR /build
 
