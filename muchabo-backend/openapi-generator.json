@@ -1,0 +1,10 @@
+{
+  "generatorName": "python",
+  "inputSpec": "../admin-backend/api-spec/admin-backend.yaml",
+  "outputDir": "generated/admin-backend",
+  "library": "httpx",
+  "additionalProperties": {
+    "packageName": "admin_backend_client",
+    "disallowAdditionalPropertiesIfNotPresent": false
+  }
+}

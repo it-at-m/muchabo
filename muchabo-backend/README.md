@@ -11,7 +11,27 @@ The selected agent framework is Pydantic AI, and the selected tracing platform i
 
 ## Interfaces
 
-The bot configuration data model is defined by `admin-backend/`.
+The admin backend's OpenAPI specification in `../admin-backend/api-spec/` is the contract for
+the admin API and its data models. Before changing code, check that the specification is current
+and that the generated Python client and models match it; regenerate the specification and client
+if needed. See `../admin-backend/README.md` for specification generation. OpenAPI generated code
+must not be edited manually. MuChaBo's FastAPI and AG-UI interfaces remain separate.
+
+Install OpenAPI Generator CLI as a uv tool. The generator also requires Java on `PATH`:
+
+```sh
+uv tool install 'openapi-generator-cli'
+```
+
+`openapi-generator.json` configures the `python` generator, the admin specification, and the
+output directory `generated/admin-backend/`. It selects the asynchronous HTTPX client and
+Pydantic models. To generate the client, run from this directory:
+
+```sh
+openapi-generator-cli generate -c openapi-generator.json
+```
+
+
 AG-UI is the chosen communication protocol with `muchabo-frontend/`.
 
 ## Security
