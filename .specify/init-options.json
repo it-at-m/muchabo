@@ -1,7 +1,7 @@
 {
   "ai": "opencode",
   "allow_symlinks": false,
-  "feature_numbering": "sequential",
+  "feature_numbering": "timestamp",
   "here": true,
   "integration": "opencode",
   "script": "sh",
