@@ -2,6 +2,8 @@
 
 **Status: proposed, not implemented or agreed by `admin-backend/`.** This document defines a minimal mockable boundary for the runtime. The admin team must agree the actual path, representation and service authentication before live integration; the consumer adapter may be adjusted without changing the public conversation contract. The runtime must not import admin Java classes or access its database.
 
+The current admin OpenAPI specification has no chatbot-configuration lookup, so its generated Python client cannot provide this operation yet. Use a temporary HTTPX adapter against the proposed boundary and a controlled mock for this feature. Before changing code, check the admin OpenAPI specification and generated client as required by `muchabo-backend/README.md`. Once the admin team implements and documents the agreed endpoint, regenerate the specification and Python client using the documented workflows, then replace the temporary adapter with the generated operation in follow-up work. Never edit generated code manually. Until that integration is available, failed live lookups use the documented fallback.
+
 ## Lookup
 
 Make one REST GET per valid, rate-admitted run to an operator-configured URL template containing the chatbot UUID. A proposed local template is:

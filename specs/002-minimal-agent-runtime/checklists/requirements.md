@@ -36,4 +36,4 @@
 - REST lookup, AG-UI, the public path and local `.env` are explicitly requested or established external interface and operational constraints, not implementation prescriptions.
 - The administration endpoint, its selection policy, and the model service and model name remain external dependencies; the default applies while lookup is unavailable.
 - Fallback on authorization errors is a deliberate user decision and requires security review in planning.
-- Langfuse tracing is always attempted, grouped by pseudonymous session and metadata-only; missing configuration or an outage must not interrupt chat.
+- Langfuse tracing is always attempted with approved conversation/execution content; credentials and secrets are redacted, same-thread grouping lasts only for one Langfuse-secret lifetime, and missing configuration or an outage must not interrupt chat.

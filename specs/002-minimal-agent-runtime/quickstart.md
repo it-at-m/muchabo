@@ -5,7 +5,7 @@ These steps validate the feature **after implementation**; the present repositor
 ## Prerequisites and local settings
 
 1. Install Python 3.14.4 and `uv` as described in `muchabo-backend/README.md`.
-2. Obtain an OpenAI-compatible Chat Completions service URL, a real model name, and any required credential. The service must send a terminal finish reason on completed streams. Live requests may incur cost or send conversation data to that service.
+2. Obtain an OpenAI-compatible Chat Completions service URL, a real model name, and any required credential. The service must send a terminal finish reason on completed streams; a `length` finish reason indicates truncation and must not be reported as a successful completion. Live requests may incur cost or send conversation data to that service.
 3. Add the following settings to your existing local `muchabo-backend/.env` without overwriting unrelated settings. Replace placeholders; the admin URL below intentionally points at an unavailable local service to exercise fallback. These are proposed setting names for this implementation.
 
    ```dotenv
@@ -31,7 +31,7 @@ uv run --frozen ty check
 uv run --frozen pytest
 ```
 
-The tests must exercise successful and failing admin lookups, default notice ordering, configured model/prompt/temperature, history, rejected inputs, rolling rate-limit boundaries and concurrency, sanitized errors, cancellation, real loopback streaming and telemetry privacy/failure behavior as mapped in [plan.md](plan.md). A mock admin service returning the successful [proposed configuration representation](contracts/admin-configuration.md) verifies the non-fallback path. The real-provider smoke test below is separate; the module test suite must remain deterministic without model or Langfuse credentials. A separately provisioned pinned `@ag-ui/client` check must also verify that its custom-event subscriber receives the notice before text.
+The tests must exercise successful and failing admin lookups, default notice ordering, configured model/prompt/temperature, history, rejected inputs, rolling rate-limit boundaries and concurrency, sanitized errors, cancellation, a controlled two-chunk stream that withholds the second chunk until the client has received the first, real loopback streaming, truncation handling and telemetry content/redaction/failure behavior as mapped in [plan.md](plan.md). A mock admin service returning the successful [proposed configuration representation](contracts/admin-configuration.md) verifies the non-fallback path. The real-provider smoke test below is separate; the module test suite must remain deterministic without model or Langfuse credentials. A separately provisioned pinned `@ag-ui/client` check must also verify that its custom-event subscriber receives the notice before text.
 
 ## Live fallback and streaming smoke test
 
@@ -52,7 +52,7 @@ curl -N -X POST 'http://127.0.0.1:8080/public/chatbots/123e4567-e89b-12d3-a456-4
 
 Expected: `RUN_STARTED`, a `CUSTOM` event named `configuration_fallback`, then one or more assistant text deltas and `RUN_FINISHED`. A client must display the custom event; raw `curl` only shows the wire event. If the configured model is unavailable, expect the fallback event followed by sanitized `RUN_ERROR`, not `RUN_FINISHED`. No credential or raw upstream error should appear. The complete contract is in [chat-runtime.md](contracts/chat-runtime.md).
 
-For successful admin lookup, use the controlled mock in the automated suite until the admin team implements and agrees the integration. Once available, configure its approved URL template and service authentication, repeat the request with an existing chatbot UUID, and verify that the returned model, prompt and temperature are used without a fallback event. The proposed path is not an existing endpoint.
+For successful admin lookup, use the controlled mock and temporary HTTPX adapter in the automated suite until the admin team implements and agrees the integration. The current admin OpenAPI specification has no chatbot-configuration lookup; check the specification and generated client before implementation as described in `muchabo-backend/README.md`. Once the agreed endpoint is available, regenerate the admin specification and Python client using the component READMEs, replace the temporary adapter with the generated operation in follow-up work, and verify that an existing chatbot UUID yields the returned model, prompt and temperature without a fallback event. The proposed path is not an existing endpoint; do not edit generated code manually.
 
 ## Langfuse smoke test
 
@@ -64,7 +64,7 @@ LANGFUSE_PUBLIC_KEY=your-langfuse-public-key
 LANGFUSE_SECRET_KEY=your-langfuse-secret-key
 ```
 
-Restart the runtime and repeat the sample request twice with the same `threadId` and distinct `runId` values, using synthetic data. After background export, inspect the project's Langfuse traces: both runs should appear in one session; each run and model operation should be linked, the configuration source should be `default`, and timing, outcome, model and available usage should be visible. Prompts, response text, raw caller identifiers and credentials must not appear. A lack of a trace may indicate configuration or export failure; it must not change the chat result. See [tracing.md](contracts/tracing.md) for privacy, failure and retention requirements.
+Restart the runtime and repeat the sample request twice with the same `threadId` and distinct `runId` values, using synthetic data. After background export, inspect the project's Langfuse traces: both runs should appear in one session while the same Langfuse secret is configured; each run and model operation should be linked, the configuration source should be `default`, and timing, outcome, model, available usage, user/history/response content and approved decision/state summaries should be visible. System prompts and raw caller identifiers must not appear; credentials and secrets must be redacted. Rotate the Langfuse secret in a controlled environment and repeat: the new run should appear in a new session group. Tool calls are not produced by this release. A lack of a trace may indicate configuration or export failure; it must not change the chat result. Content-bearing traces may persist according to Langfuse retention, so review access and retention before enabling them. See [tracing.md](contracts/tracing.md) for privacy, failure and retention requirements.
 
 ## Deployment boundary
 
