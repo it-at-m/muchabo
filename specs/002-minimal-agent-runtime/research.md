@@ -18,7 +18,7 @@
 
 - **Decision**: Validate the raw AG-UI input first, then construct user/assistant text history in its original order and pass the current user message separately. Apply the selected configuration prompt as Pydantic AI agent instructions for every run, including runs with history. Pass the temperature through model settings.
 - **Rationale**: Caller history must not introduce system or tool instructions. In Pydantic AI, prior history affects system-prompt generation; instructions are the documented way to apply per-run agent instructions with history. Verify this property against the pinned release in behavior tests.
-- **Alternatives considered**: Trusting client-provided system messages risks replacing the configured prompt; storing history violates the scope; concatenating messages loses structured roles.
+- **Alternatives considered**: Trusting client-provided system messages risks replacing the configured prompt; storing and retrieving chat history for future requests is outside this release (a checkpointer may be specified separately later); concatenating messages loses structured roles. Langfuse's retention of redacted trace content is separate from runtime chat-history storage.
 - **Sources**: [Pydantic AI message history](https://pydantic.dev/docs/ai/core-concepts/message-history/), [Pydantic AI streaming, v2.78.0](https://github.com/pydantic/pydantic-ai/blob/v2.78.0/docs/output.md).
 
 ## Langfuse tracing and privacy

@@ -33,7 +33,7 @@ mvn springdoc-openapi:generate
 ```
 
 The Maven plugin fetches `http://localhost:8086/v3/api-docs.yaml`. The `local` profile enables
-this endpoint; it is disabled by default. 
+this endpoint; it is disabled by default.
 
 ## Security
 
