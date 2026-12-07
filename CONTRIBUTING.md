@@ -24,6 +24,4 @@ existing feature in a fresh checkout, set `SPECIFY_FEATURE_DIRECTORY` to its dir
 export SPECIFY_FEATURE_DIRECTORY=specs/002-minimal-agent-runtime
 ```
 
-Run Spec Kit commands from the repository root. Generate the feature's task list with
-`/speckit.tasks` before running `/speckit.implement`. If a checklist contains unchecked items,
-the implementation command asks for confirmation before proceeding.
+Run Spec Kit commands from the repository root.
