@@ -12,6 +12,29 @@
 
 The conventional local port is `8086`; deployed configuration is authoritative.
 
+## OpenAPI Specification
+
+The backend controllers and DTOs are the upstream source of truth for the admin API. Document
+endpoints with Javadoc, using OpenAPI annotations for additional metadata where needed.
+Springdoc generates the admin API specification from the running application. Do not edit the
+generated specification manually; regenerate it from the backend sources instead.
+
+To regenerate `api-spec/admin-backend.yaml`, start the backend with the `local` profile and its
+required database and security configuration:
+
+```sh
+mvn spring-boot:run -Dspring-boot.run.profiles=local
+```
+
+Once the backend is running, execute this command from another terminal in `admin-backend/`:
+
+```sh
+mvn springdoc-openapi:generate
+```
+
+The Maven plugin fetches `http://localhost:8086/v3/api-docs.yaml`. The `local` profile enables
+this endpoint; it is disabled by default.
+
 ## Security
 
 - Enforce method-level role-based access with `@PreAuthorize`.

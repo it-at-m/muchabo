@@ -14,6 +14,8 @@
 The admin backend's OpenAPI specifications in `../admin-backend/api-spec/` generate the
 TypeScript API client in `src/api/generated/`. Run `npm run pre-build` to regenerate it;
 the build and lint scripts also run this step.
+OpenAPI generated code must not be edited manually and must be regenerated when the specification
+changes.
 
 ## Local Development
 

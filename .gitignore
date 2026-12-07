@@ -476,6 +476,7 @@ nbdist/
 
 # ========== RefArch specific  ==========
 **/src/api/generated
+/muchabo-backend/generated/
 
 # =============== Stack =================
 /stack/pgadmin/data/*
