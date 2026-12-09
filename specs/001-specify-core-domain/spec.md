@@ -8,6 +8,9 @@
 
 **Status**: Retrospective, as-built specification. The feature described here is implemented and merged into `main` via PR #29 ("Init muchabo admin"). Requirements describe behavior that holds in the current source state; they are not an announcement of future work.
 
+**Package relocation**: This historical specification retains the package paths from its evidence
+date. The admin backend sources and tests have since moved to `de.muenchen.oss.muchabo`.
+
 **Input**: Original user description (2026-11-17): "Analyse our existing data model in `admin-backend/src/main/java/de/muenchen/oss/muchabo/` (entities, repositories) as well as the Flyway migrations in `admin-backend/src/main/resources/db/migration/`. Derive from it retrospectively the domain specification (spec.md) for our core domain, including all entities, relationships and validation rules." Revised mandate (2026-11-27): reframe this document as the Spec Kit feature specification for PR #29, reflecting the implemented state. The requested Java path did not exist; the actual paths and every source reference are recorded in [data-model.md](data-model.md).
 
 ## User Scenarios & Testing *(mandatory)*
