@@ -88,11 +88,11 @@ More importantly, Viind declares **AGPL-3.0-only**. Modified or combined covered
 - The team must build and maintain chat-specific UI and prove accessibility; PatternLab alone does not establish WCAG 2.1 AA or BITV 2.0 compliance.
 - Packaging Vue, PatternLab styles and the AG-UI client inside an embeddable element may affect bundle size and host-page compatibility.
 - The existing frontend and web-component examples are scaffolds, not evidence that streaming or approvals work.
-- Selecting plain Vue does **not** mean implementing AG-UI from scratch. Evaluate suitable existing client and UI capabilities first, as required by the [constitution](../../.specify/memory/constitution.md).
+- Selecting plain Vue does **not** mean implementing AG-UI from scratch. Evaluate suitable existing client and UI capabilities first.
 
 ## Validation before acceptance and delivery
 
-1. Build a small end-to-end proof using a stable, pinned AG-UI client and the Pydantic AI backend. Verify streamed messages, tool calls, errors, suggestions, and approval **including denial and resumption** against the [shared fixtures](../../contracts/bot-spec/fixtures/) and documented interface.
+1. Build a small end-to-end proof using a stable, pinned AG-UI client and the Pydantic AI backend. Verify streamed messages, tool calls, errors, suggestions, and approval **including denial and resumption**.
 2. Test embedding on a representative host page, including style isolation, keyboard focus, responsive layout and content-security policy.
 3. Check PatternLab components in the actual custom-element context; identify missing chat components rather than assuming full coverage.
 4. Test WCAG 2.1 AA and BITV 2.0 requirements, including keyboard and screen-reader use, zoom, streaming announcements and approval states.
@@ -101,7 +101,7 @@ More importantly, Viind declares **AGPL-3.0-only**. Modified or combined covered
 
 ## Sources
 
-- [MuChaBo constitution](../../.specify/memory/constitution.md) and [frontend handoff](../../contracts/bot-spec/README.md)
+- [MuChaBo constitution](../../.specify/memory/constitution.md)
 - [Vue custom elements](https://vuejs.org/guide/extras/web-components.html)
 - [CopilotKit Vue](https://docs.copilotkit.ai/vue), [runtime](https://docs.copilotkit.ai/vue/backend/copilot-runtime), [self-managed agents](https://docs.copilotkit.ai/vue/backend/self-managed-agents) and [interrupts](https://docs.copilotkit.ai/vue/human-in-the-loop/useInterrupt)
 - [Viind README](https://gitlab.com/viind/sdp-webchat/-/blob/027c91111366fe11d0ae206248376a37a9824f5b/README.md), [package manifest](https://gitlab.com/viind/sdp-webchat/-/blob/027c91111366fe11d0ae206248376a37a9824f5b/package.json) and [license](https://gitlab.com/viind/sdp-webchat/-/blob/027c91111366fe11d0ae206248376a37a9824f5b/LICENCE)
