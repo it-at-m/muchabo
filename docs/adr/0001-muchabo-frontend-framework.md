@@ -1,7 +1,11 @@
 # ADR: Framework for the MuChaBo chat frontend
 
-**Status:** Proposed  
-**Date:** 2026-12-01
+| Status   | Accepted                               |
+| -------- | -------------------------------------- |
+| Author   | @shteenft                              |
+| Voters   | @illuminate97 , @DomixD , @shteenft    |
+| Drafted  | 2026-12-01                             |
+| Accepted | 2026-12-10                             |
 
 ## Context
 
