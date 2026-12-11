@@ -6,6 +6,9 @@
 
 **References**: [spec.md](spec.md), [plan.md](plan.md)
 
+**Package relocation**: Java paths below identify the historical evidence at the as-built date.
+The corresponding current sources are under `admin-backend/src/main/java/de/muenchen/oss/muchabo/`.
+
 ## 1. Evidence Base and Scope
 
 This document describes the application schema reconstructable from the existing migrations V001–V003 and the Java entities. Whether these migrations were applied to a concrete database and whether manual deviations exist there was not investigated by a live query.

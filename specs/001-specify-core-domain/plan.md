@@ -6,6 +6,9 @@
 
 **Status**: As-built documentation phases 0 and 1 completed; plan reframed on 2026-11-27 against constitution v2.3.0.
 
+**Package relocation**: Historical source paths below reflect the as-built evidence date. The
+admin backend sources and tests have since moved to `de.muenchen.oss.muchabo`.
+
 **Feature directory**: `specs/001-specify-core-domain`.
 
 ## Summary
