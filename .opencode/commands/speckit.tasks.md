@@ -77,6 +77,11 @@ You **MUST** consider the user input before proceeding (if not empty).
    - Map every acceptance scenario and specified edge case to new or existing tests, recording
      test paths and execution tasks; include affected contract and integration tests and bot
      evaluation gates required by the constitution
+   - Classify obligations before creating task IDs. Only work an implementer can perform in
+     the repository belongs in the executable task checklist. Manual acceptance requiring
+     distinct people, real deployment identities or fixtures, external approvals, and
+     maintainer contact belongs in the separate PR Follow-ups section, without a checkbox
+     or task ID.
 
 4. **Generate tasks.md**: Use TASKS_TEMPLATE_CONTENT (from the JSON output above) as the structure. For compatibility with older setup scripts that omit TASKS_TEMPLATE_CONTENT, read TASKS_TEMPLATE instead. Fill with:
    - Correct feature name from plan.md
@@ -85,11 +90,13 @@ You **MUST** consider the user input before proceeding (if not empty).
    - Phase 3+: One phase per user story (in priority order from spec.md)
    - Each phase includes: story goal, independent test criteria, tests (if required or requested), implementation tasks
    - Final Phase: Polish & cross-cutting concerns
-   - All tasks must follow the strict checklist format (see Task Generation Rules below)
+   - All executable implementation tasks must follow the strict checklist format (see Task Generation Rules below)
    - Clear file paths for each task
    - Dependencies section showing story completion order
    - Parallel execution examples per story
    - Implementation strategy section (MVP first, incremental delivery)
+   - A `## PR Follow-ups (Human-owned; not implementation tasks)` section for any manual
+     acceptance or external coordination; leave it out when there are no such follow-ups
 
 ## Mandatory Post-Execution Hooks
 
@@ -133,7 +140,8 @@ Output path to generated tasks.md and summary:
 - Parallel opportunities identified
 - Independent test criteria for each story
 - Suggested MVP scope (typically just User Story 1)
-- Format validation: Confirm ALL tasks follow the checklist format (checkbox, ID, labels, file paths)
+- Number of human-owned PR follow-ups, separate from implementation tasks
+- Format validation: Confirm executable tasks have checkboxes, IDs, labels, and paths; confirm PR follow-ups have no IDs or checkboxes
 
 Context for task generation: $ARGUMENTS
 
@@ -141,7 +149,7 @@ The tasks.md should be immediately executable - each task must be specific enoug
 
 ## Task Generation Rules
 
-**CRITICAL**: Tasks MUST be organized by user story to enable independent implementation and testing.
+**CRITICAL**: Executable implementation tasks MUST be organized by user story to enable independent implementation and testing. Human-only acceptance and external follow-ups are not implementation tasks.
 
 **Constitution-required verification is mandatory**: Generate test tasks when required by applicable
 constitutional obligations or requested in the feature specification, including a requested TDD
@@ -180,6 +188,12 @@ Every task MUST strictly follow this format:
 - ❌ WRONG: `T001 [US1] Create model` (missing checkbox)
 - ❌ WRONG: `- [ ] [US1] Create User model` (missing Task ID)
 - ❌ WRONG: `- [ ] T001 [US1] Create model` (missing file path)
+
+Do not assign task IDs or checkboxes to obligations that require independent human
+participation, real deployment credentials/fixtures, external maintainer contact, or reviewer
+approval. Put those in `## PR Follow-ups (Human-owned; not implementation tasks)` as concise,
+unnumbered bullets that can be copied into the PR description. These follow-ups do not block
+`/speckit.implement` completion.
 
 ### Task Organization
 

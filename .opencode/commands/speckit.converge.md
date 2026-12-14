@@ -106,7 +106,8 @@ Load only the minimal necessary context from each artifact:
 
 - Functional Requirements (FR-###)
 - Success Criteria (SC-###) — include only items requiring buildable work; exclude
-  post-launch outcome metrics and business KPIs
+  post-launch outcome metrics and business KPIs. Track human-only acceptance or external
+  coordination separately as PR follow-ups, not buildable work.
 - User Stories and their Acceptance Scenarios
 - Edge Cases (if present)
 
@@ -166,6 +167,10 @@ severity, and a short human-readable description with the evidence (the file/are
 - **Little or no code yet**: treat the entire specified scope as `missing` remaining work
   rather than failing.
 - **Nothing remains**: produce zero findings and follow the converged branch in Step 7.
+- **Human-only or external work**: Do not emit numbered implementation tasks for manual
+  acceptance requiring distinct people, live deployment identities/fixtures, external
+  maintainer contact, or reviewer approval. Report these separately as PR follow-ups; they
+  do not prevent a `converged` outcome for the codebase.
 
 ### 5. Assign Severity
 
@@ -234,6 +239,7 @@ Append to the **end** of `tasks.md`, per the append contract:
   run will find fewer or no remaining items.
 - On `converged`: recommend proceeding to review / opening a PR. No further implement pass
   is needed for this feature's specified scope.
+- Report any human-owned PR follow-ups separately; they are not implementation blockers.
 
 ### 9. Check for extension hooks
 

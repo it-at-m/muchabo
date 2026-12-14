@@ -84,7 +84,11 @@ You **MUST** consider the user input before proceeding (if not empty).
      - Automatically proceed to step 3
 
 3. Load and analyze the implementation context:
-   - **REQUIRED**: Read tasks.md for the complete task list and execution plan
+   - **REQUIRED**: Read tasks.md for the executable task list and execution plan
+   - Treat checkbox/ID tasks in task phases as implementation work. Treat any
+     `PR Follow-ups (Human-owned; not implementation tasks)` section as a separate
+     handoff for the PR; do not execute it, assign it task status, or block implementation
+     completion on it.
    - **REQUIRED**: Read plan.md for tech stack, architecture, and file structure
    - **IF EXISTS**: Read data-model.md for entities and relationships
    - **IF EXISTS**: Read contracts/ for API specifications and test requirements
@@ -163,9 +167,13 @@ You **MUST** consider the user input before proceeding (if not empty).
    - Provide clear error messages with context for debugging
    - Suggest next steps if implementation cannot proceed
    - **IMPORTANT** For completed tasks, make sure to mark the task off as [X] in the tasks file.
+   - Human-owned PR follow-ups are not implementation tasks: leave them without checkboxes,
+     report them separately as pending PR actions, and do not mark them complete on behalf
+     of people or external maintainers.
 
 9. Completion validation:
-   - Verify all required tasks are completed
+   - Verify all executable implementation tasks are completed; report human-owned PR
+     follow-ups separately without treating them as implementation blockers
    - Check that implemented features match the original specification
    - Validate that tests pass and coverage meets requirements
    - Confirm the implementation follows the technical plan
@@ -212,7 +220,7 @@ Report final status with summary of completed work.
 
 ## Done When
 
-- [ ] All tasks in tasks.md completed and marked `[X]`
+- [ ] All executable tasks in tasks.md completed and marked `[X]`; human-owned PR follow-ups reported separately
 - [ ] Implementation validated against specification, plan, and test coverage
 - [ ] Extension hooks dispatched or skipped according to the rules in Mandatory Post-Execution Hooks above
 - [ ] Completion reported to user with summary of completed work
