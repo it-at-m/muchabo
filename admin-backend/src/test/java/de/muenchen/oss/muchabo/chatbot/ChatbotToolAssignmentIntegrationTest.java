@@ -3,7 +3,8 @@ package de.muenchen.oss.muchabo.chatbot;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.sql.Connection;
-import java.sql.Statement;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
@@ -16,6 +17,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
 class ChatbotToolAssignmentIntegrationTest extends ChatbotConfigTestSupport {
+    private static final long DELETE_LOCK_KEY = 492021L;
+
     @Autowired
     private DataSource dataSource;
 
@@ -120,29 +123,35 @@ class ChatbotToolAssignmentIntegrationTest extends ChatbotConfigTestSupport {
         UUID newTool = tool(server, "new");
         UUID existingAssignment = assignment(target, existingTool, true);
         UUID unrelatedAssignment = assignment(unrelated, existingTool, false);
-        long lockKey = 492021L;
-        jdbc.execute("CREATE FUNCTION reject_concurrent_delete() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN "
-                + "IF OLD.id = '" + target + "'::uuid THEN PERFORM pg_advisory_xact_lock(" + lockKey
-                + "); RAISE EXCEPTION 'injected delete failure'; END IF; RETURN OLD; END $$");
+        jdbc.execute("""
+                CREATE FUNCTION reject_concurrent_delete() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                    PERFORM pg_advisory_xact_lock(492021);
+                    RAISE EXCEPTION 'injected delete failure';
+                END
+                $$
+                """);
         jdbc.execute("CREATE TRIGGER reject_concurrent_delete BEFORE DELETE ON chatbot_config FOR EACH ROW "
                 + "EXECUTE FUNCTION reject_concurrent_delete()");
 
-        try (Connection gate = dataSource.getConnection();
-                Statement statement = gate.createStatement();
-                var executor = Executors.newFixedThreadPool(2)) {
-            statement.execute("SELECT pg_advisory_lock(" + lockKey + ")");
+        try (Connection gate = dataSource.getConnection(); var executor = Executors.newFixedThreadPool(2)) {
+            gate.setAutoCommit(true);
+            try (PreparedStatement lock = gate.prepareStatement("SELECT pg_advisory_lock(?)")) {
+                lock.setLong(1, DELETE_LOCK_KEY);
+                lock.execute();
+            }
             try {
                 var deletion = executor.submit(() -> client.delete()
                         .uri("/chatbots/{bot}/configurations/{config}", bot, target)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer writer").exchange().returnResult(Void.class).getStatus().value());
-                int deletingPid = awaitWaitingDelete(lockKey);
+                int deletingPid = awaitWaitingDelete(DELETE_LOCK_KEY);
                 var adding = executor.submit(() -> assign(bot, target, newTool));
                 awaitBlockedBy(deletingPid);
-                statement.execute("SELECT pg_advisory_unlock(" + lockKey + ")");
+                unlock(gate);
                 assertThat(deletion.get(30, TimeUnit.SECONDS)).isEqualTo(500);
                 assertThat(adding.get(30, TimeUnit.SECONDS)).isEqualTo(201);
             } finally {
-                statement.execute("SELECT pg_advisory_unlock(" + lockKey + ")");
+                unlock(gate);
             }
         } finally {
             jdbc.execute("DROP TRIGGER reject_concurrent_delete ON chatbot_config");
@@ -156,6 +165,13 @@ class ChatbotToolAssignmentIntegrationTest extends ChatbotConfigTestSupport {
                 Integer.class, target, newTool)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM mcp_tool WHERE mcp_server_id = ?", Integer.class, server)).isEqualTo(2);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM mcp_server WHERE id = ?", Integer.class, server)).isEqualTo(1);
+    }
+
+    private static void unlock(Connection connection) throws SQLException {
+        try (PreparedStatement unlock = connection.prepareStatement("SELECT pg_advisory_unlock(?)")) {
+            unlock.setLong(1, DELETE_LOCK_KEY);
+            unlock.execute();
+        }
     }
 
     private int awaitWaitingDelete(final long lockKey) throws InterruptedException {

@@ -6,9 +6,12 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 
 class ChatbotConfigSecurityIntegrationTest extends ChatbotConfigTestSupport {
+    private record HeadRequest(String path, HttpStatus expectedStatus) {
+    }
 
     @Test
     void givenNoncanonicalPathUuids_thenAuthorizeBeforeRejectingEveryRoute() {
@@ -117,22 +120,22 @@ class ChatbotConfigSecurityIntegrationTest extends ChatbotConfigTestSupport {
         UUID bot = chatbot();
         UUID model = model();
         UUID config = config(bot, model, true, "protected prompt");
-        String[][] paths = {
-                { "/chatbots/" + bot + "/configuration", "reader", "200" },
-                { "/chatbots/" + bot + "/configurations", "reader", "200" },
-                { "/chatbots/" + bot + "/configurations/" + config, "reader", "200" },
-                { "/chatbots/not-a-uuid/configuration", "reader", "400" },
-                { "/chatbots/not-a-uuid/configurations", "reader", "400" },
-                { "/chatbots/" + bot + "/configurations/1-1-1-1-1", "reader", "400" }
+        HeadRequest[] requests = {
+                new HeadRequest("/chatbots/" + bot + "/configuration", HttpStatus.OK),
+                new HeadRequest("/chatbots/" + bot + "/configurations", HttpStatus.OK),
+                new HeadRequest("/chatbots/" + bot + "/configurations/" + config, HttpStatus.OK),
+                new HeadRequest("/chatbots/not-a-uuid/configuration", HttpStatus.BAD_REQUEST),
+                new HeadRequest("/chatbots/not-a-uuid/configurations", HttpStatus.BAD_REQUEST),
+                new HeadRequest("/chatbots/" + bot + "/configurations/1-1-1-1-1", HttpStatus.BAD_REQUEST)
         };
-        for (String[] item : paths) {
-            client.method(HttpMethod.HEAD).uri(item[0]).exchange().expectStatus().isUnauthorized();
-            client.method(HttpMethod.HEAD).uri(item[0]).header(HttpHeaders.AUTHORIZATION, "Bearer unprivileged")
+        for (HeadRequest request : requests) {
+            client.method(HttpMethod.HEAD).uri(request.path()).exchange().expectStatus().isUnauthorized();
+            client.method(HttpMethod.HEAD).uri(request.path()).header(HttpHeaders.AUTHORIZATION, "Bearer unprivileged")
                     .exchange().expectStatus().isForbidden();
-            client.method(HttpMethod.HEAD).uri(item[0]).header(HttpHeaders.AUTHORIZATION, "Bearer " + item[1])
-                    .exchange().expectStatus().isEqualTo(Integer.parseInt(item[2]));
-            client.method(HttpMethod.HEAD).uri(item[0]).header(HttpHeaders.AUTHORIZATION, "Bearer writer")
-                    .exchange().expectStatus().isEqualTo(Integer.parseInt(item[2]));
+            client.method(HttpMethod.HEAD).uri(request.path()).header(HttpHeaders.AUTHORIZATION, "Bearer reader")
+                    .exchange().expectStatus().isEqualTo(request.expectedStatus().value());
+            client.method(HttpMethod.HEAD).uri(request.path()).header(HttpHeaders.AUTHORIZATION, "Bearer writer")
+                    .exchange().expectStatus().isEqualTo(request.expectedStatus().value());
         }
     }
 }

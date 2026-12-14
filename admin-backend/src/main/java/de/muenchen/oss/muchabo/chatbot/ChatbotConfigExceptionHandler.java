@@ -87,7 +87,7 @@ public class ChatbotConfigExceptionHandler {
         { HttpMessageNotReadableException.class, MethodArgumentNotValidException.class,
                 MethodArgumentTypeMismatchException.class }
     )
-    public ResponseEntity<ErrorResponse> invalidInput(Exception exception) {
+    public ResponseEntity<ErrorResponse> invalidInput() {
         return response(ErrorCode.INVALID_INPUT);
     }
 
@@ -97,7 +97,7 @@ public class ChatbotConfigExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ErrorResponse> unexpectedError(Exception exception) {
+    public ResponseEntity<ErrorResponse> unexpectedError() {
         return response(ErrorCode.INTERNAL_ERROR);
     }
 
