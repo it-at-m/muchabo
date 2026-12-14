@@ -1,6 +1,13 @@
 # Quickstart: Validate Chatbot Configuration Management
 
-These are acceptance steps for **after implementation**; the configuration endpoints and migration do not exist yet. Use a disposable test environment, not production. The [contract](contracts/admin-chatbot-configuration.md) defines responses and errors; [data-model.md](data-model.md) explains activation and locking.
+These acceptance steps use a disposable test environment, not production. The [contract](contracts/admin-chatbot-configuration.md) defines responses and errors; [data-model.md](data-model.md) explains activation and locking.
+
+## Acceptance status
+
+Automated PostgreSQL-backed contract, concurrency and security tests passed for the implemented
+API. The controlled manual exercise below, including ten lookups and two independent human
+administrators, has **not** been performed and still requires appropriate identities and fixtures.
+The automated tests use mocked JWTs and do not replace this acceptance exercise.
 
 ## Prerequisites and startup
 

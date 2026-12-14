@@ -1,0 +1,115 @@
+package de.muenchen.oss.muchabo.chatbot;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.jayway.jsonpath.JsonPath;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+
+class ChatbotConfigManagementContractTest extends ChatbotConfigTestSupport {
+    @Test
+    void givenInvalidConfigurationFields_thenExplainTheConstraintWithoutEchoingValues() {
+        UUID bot = chatbot();
+        UUID model = model();
+        String path = "/chatbots/" + bot + "/configurations";
+        String[] bodies = {
+                "{\"modelId\":null,\"prompt\":\"protected prompt\",\"temperature\":0.5,\"version\":\"v\"}",
+                "{\"modelId\":\"" + model + "\",\"prompt\":null,\"temperature\":0.5,\"version\":\"v\"}",
+                "{\"modelId\":\"" + model + "\",\"prompt\":\"protected prompt\",\"temperature\":\"bad\",\"version\":\"v\"}",
+                "{\"modelId\":\"" + model + "\",\"prompt\":\"protected prompt\",\"temperature\":0.5,\"version\":\"123456789012345678901\"}"
+        };
+        String[] fields = { "modelId", "prompt", "temperature", "version" };
+        for (int i = 0; i < bodies.length; i++) {
+            String field = fields[i];
+            client.post().uri(path).header(HttpHeaders.AUTHORIZATION, "Bearer writer").contentType(MediaType.APPLICATION_JSON)
+                    .body(bodies[i]).exchange().expectStatus().isBadRequest().expectBody(String.class)
+                    .value(body -> assertThat(body).contains("INVALID_INPUT", field).doesNotContain("protected prompt", "123456789012345678901"));
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM chatbot_config", Integer.class)).isZero();
+    }
+
+    private String payload(UUID model, String prompt, String version) {
+        return "{\"modelId\":\"" + model + "\",\"prompt\":\"" + prompt + "\",\"temperature\":0.5,\"version\":\"" + version + "\"}";
+    }
+
+    @Test
+    void givenConfigurations_thenCreateListInspectAndUpdateDistinctRecords() {
+        UUID bot = chatbot();
+        UUID model = model();
+        String path = "/chatbots/" + bot + "/configurations";
+        String request = payload(model, "initial", "same");
+        String first = client.post().uri(path).header(HttpHeaders.AUTHORIZATION, "Bearer writer")
+                .contentType(MediaType.APPLICATION_JSON).body(request).exchange().expectStatus().isCreated()
+                .expectBody(String.class).returnResult().getResponseBody();
+        String firstId = JsonPath.read(first, "$.id");
+        String createdAt = JsonPath.read(first, "$.createdAt");
+        client.post().uri(path).header(HttpHeaders.AUTHORIZATION, "Bearer writer")
+                .contentType(MediaType.APPLICATION_JSON).body(request).exchange().expectStatus().isCreated()
+                .expectBody().jsonPath("$.active").isEqualTo(false).jsonPath("$.tools.length()").isEqualTo(0);
+        client.get().uri(path).header(HttpHeaders.AUTHORIZATION, "Bearer reader").exchange().expectStatus().isOk()
+                .expectBody().jsonPath("$.length()").isEqualTo(2)
+                .jsonPath("$[0].id").isEqualTo(firstId).jsonPath("$[0].version").isEqualTo("same");
+        client.get().uri(path + "/" + firstId).header(HttpHeaders.AUTHORIZATION, "Bearer reader").exchange()
+                .expectStatus().isOk().expectBody().jsonPath("$.prompt").isEqualTo("initial");
+        client.put().uri(path + "/" + firstId).header(HttpHeaders.AUTHORIZATION, "Bearer writer")
+                .contentType(MediaType.APPLICATION_JSON).body(payload(model, "updated", "same"))
+                .exchange().expectStatus().isOk().expectBody().jsonPath("$.id").isEqualTo(firstId)
+                .jsonPath("$.createdAt").isEqualTo(createdAt).jsonPath("$.prompt").isEqualTo("updated");
+    }
+
+    @Test
+    void givenEmptyListAndUnknownChatbot_thenReturnDifferentOutcomes() {
+        UUID bot = chatbot();
+        client.get().uri("/chatbots/{id}/configurations", bot).header(HttpHeaders.AUTHORIZATION, "Bearer reader")
+                .exchange().expectStatus().isOk().expectBody().jsonPath("$.length()").isEqualTo(0);
+        client.get().uri("/chatbots/{id}/configurations", UUID.randomUUID()).header(HttpHeaders.AUTHORIZATION, "Bearer reader")
+                .exchange().expectStatus().isNotFound().expectBody().jsonPath("$.code").isEqualTo("CHATBOT_NOT_FOUND");
+    }
+
+    @Test
+    void givenInvalidBodiesAndReferences_thenRejectWithoutChanges() {
+        UUID bot = chatbot();
+        UUID model = model();
+        String path = "/chatbots/" + bot + "/configurations";
+        for (String body : new String[] { "{", "{}", "{\"modelId\":null}",
+                payload(model, "prompt", "v").replace("}", ",\"active\":true}"),
+                payload(model, "prompt", "v").replace("0.5", "1e400"),
+                payload(model, "prompt", "v").replace("0.5", "\"0.5\""),
+                payload(model, "prompt", "v").replace("\"prompt\"", "null"),
+                payload(UUID.randomUUID(), "prompt", "v"),
+                payload(model, "prompt", "123456789012345678901") }) {
+            client.post().uri(path).header(HttpHeaders.AUTHORIZATION, "Bearer writer")
+                    .contentType(MediaType.APPLICATION_JSON).body(body).exchange().expectStatus().isBadRequest()
+                    .expectBody().jsonPath("$.code").isEqualTo("INVALID_INPUT");
+        }
+        client.post().uri("/chatbots/not-a-uuid/configurations").header(HttpHeaders.AUTHORIZATION, "Bearer writer")
+                .contentType(MediaType.APPLICATION_JSON).body(payload(model, "p", "v"))
+                .exchange().expectStatus().isBadRequest().expectBody().jsonPath("$.code").isEqualTo("INVALID_INPUT");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM chatbot_config", Integer.class)).isZero();
+    }
+
+    @Test
+    void givenReaderAndMalformedInput_thenDenyWrite() {
+        UUID bot = chatbot();
+        client.post().uri("/chatbots/{id}/configurations", bot).header(HttpHeaders.AUTHORIZATION, "Bearer reader")
+                .contentType(MediaType.APPLICATION_JSON).body("{").exchange().expectStatus().isForbidden();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM chatbot_config", Integer.class)).isZero();
+    }
+
+    @Test
+    void givenScopedDetailAndTimestampTies_thenUseParentAndUuidOrder() {
+        UUID bot = chatbot();
+        UUID other = chatbot();
+        UUID model = model();
+        UUID first = config(bot, model, false, "first");
+        UUID second = config(bot, model, false, "second");
+        jdbc.update("UPDATE chatbot_config SET created_at = '2026-01-01T00:00:00Z' WHERE chatbot_id = ?", bot);
+        String earlier = first.toString().compareTo(second.toString()) < 0 ? first.toString() : second.toString();
+        client.get().uri("/chatbots/{bot}/configurations", bot).header(HttpHeaders.AUTHORIZATION, "Bearer reader")
+                .exchange().expectStatus().isOk().expectBody().jsonPath("$[0].id").isEqualTo(earlier);
+        client.get().uri("/chatbots/{bot}/configurations/{id}", other, first).header(HttpHeaders.AUTHORIZATION, "Bearer reader")
+                .exchange().expectStatus().isNotFound().expectBody().jsonPath("$.code").isEqualTo("CONFIGURATION_NOT_FOUND");
+    }
+}

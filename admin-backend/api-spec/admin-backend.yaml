@@ -89,6 +89,331 @@ paths:
           description: OK
       security:
       - bearerAuth: []
+  /chatbots/{chatbotId}/configurations/{configId}:
+    get:
+      tags:
+      - chatbot-config-controller
+      summary: Retrieve a configuration belonging to the chatbot.
+      description: Retrieve a configuration belonging to the chatbot.
+      operationId: detail
+      parameters:
+      - name: chatbotId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: configId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: Configuration detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatbotConfigResponseDTO"
+        "400":
+          description: Invalid UUID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Authentication required
+        "403":
+          description: Read access required
+        "404":
+          description: Chatbot or configuration not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Retrieval failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+      - bearerAuth: []
+    put:
+      tags:
+      - chatbot-config-controller
+      summary: Replace the editable fields of an existing configuration.
+      description: Replace the editable fields of an existing configuration.
+      operationId: update
+      parameters:
+      - name: chatbotId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: configId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatbotConfigRequestDTO"
+        required: true
+      responses:
+        "200":
+          description: Configuration updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatbotConfigResponseDTO"
+        "400":
+          description: Invalid request or model
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Authentication required
+        "403":
+          description: Write access required
+        "404":
+          description: Chatbot or configuration not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+      - bearerAuth: []
+    delete:
+      tags:
+      - chatbot-config-controller
+      summary: Delete an inactive configuration and its assignments.
+      description: Delete an inactive configuration and its assignments.
+      operationId: delete
+      parameters:
+      - name: chatbotId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: configId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: Configuration deleted
+        "400":
+          description: Invalid UUID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Authentication required
+        "403":
+          description: Write access required
+        "404":
+          description: Chatbot or configuration not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Active configuration cannot be deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+      - bearerAuth: []
+  /chatbots/{chatbotId}/configurations/{configId}/tools/{assignmentId}:
+    put:
+      tags:
+      - chatbot-config-controller
+      summary: Change the active state of a tool assignment.
+      description: Change the active state of a tool assignment.
+      operationId: updateTool
+      parameters:
+      - name: chatbotId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: configId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: assignmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatbotToolUpdateRequestDTO"
+        required: true
+      responses:
+        "200":
+          description: Assignment updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatbotToolResponseDTO"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Authentication required
+        "403":
+          description: Write access required
+        "404":
+          description: "Chatbot, configuration or assignment not found"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+      - bearerAuth: []
+    delete:
+      tags:
+      - chatbot-config-controller
+      summary: Remove a tool assignment without deleting the tool.
+      description: Remove a tool assignment without deleting the tool.
+      operationId: deleteTool
+      parameters:
+      - name: chatbotId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: configId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: assignmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: Assignment removed
+        "400":
+          description: Invalid UUID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Authentication required
+        "403":
+          description: Write access required
+        "404":
+          description: "Chatbot, configuration or assignment not found"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+      - bearerAuth: []
+  /chatbots/{chatbotId}/configurations/{configId}/activation:
+    put:
+      tags:
+      - chatbot-config-controller
+      summary: Atomically select an existing configuration.
+      description: Atomically select an existing configuration.
+      operationId: activate
+      parameters:
+      - name: chatbotId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: configId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: Active configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatbotConfigResponseDTO"
+        "400":
+          description: Invalid UUID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Authentication required
+        "403":
+          description: Write access required
+        "404":
+          description: Chatbot or configuration not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+      - bearerAuth: []
   /theEntity:
     get:
       tags:
@@ -145,6 +470,213 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TheEntityResponseDTO"
+      security:
+      - bearerAuth: []
+  /chatbots/{chatbotId}/configurations:
+    get:
+      tags:
+      - chatbot-config-controller
+      summary: List all configurations in creation-time and UUID order.
+      description: List all configurations in creation-time and UUID order.
+      operationId: list
+      parameters:
+      - name: chatbotId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: Configuration summaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatbotConfigSummaryDTO"
+        "400":
+          description: Invalid UUID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Authentication required
+        "403":
+          description: Read access required
+        "404":
+          description: Chatbot not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Retrieval failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - chatbot-config-controller
+      summary: Create an inactive configuration using an existing model.
+      description: Create an inactive configuration using an existing model.
+      operationId: create
+      parameters:
+      - name: chatbotId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatbotConfigRequestDTO"
+        required: true
+      responses:
+        "201":
+          description: Configuration created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatbotConfigResponseDTO"
+        "400":
+          description: Invalid request or model
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Authentication required
+        "403":
+          description: Write access required
+        "404":
+          description: Chatbot not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+      - bearerAuth: []
+  /chatbots/{chatbotId}/configurations/{configId}/tools:
+    post:
+      tags:
+      - chatbot-config-controller
+      summary: Assign an existing tool to a configuration.
+      description: Assign an existing tool to a configuration.
+      operationId: assignTool
+      parameters:
+      - name: chatbotId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: configId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatbotToolCreateRequestDTO"
+        required: true
+      responses:
+        "201":
+          description: Active assignment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatbotToolResponseDTO"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Authentication required
+        "403":
+          description: Write access required
+        "404":
+          description: "Chatbot, configuration or tool not found"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Tool already assigned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+      - bearerAuth: []
+  /chatbots/{chatbotId}/configuration:
+    get:
+      tags:
+      - chatbot-config-controller
+      summary: Retrieve the active configuration
+      description: Retrieve the chatbot's explicitly selected configuration and all
+        tool assignments.
+      operationId: getActive
+      parameters:
+      - name: chatbotId
+        in: path
+        description: the chatbot UUID
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: Active configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatbotConfigResponseDTO"
+        "400":
+          description: Invalid chatbot UUID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Authentication required
+        "403":
+          description: Read access required
+        "404":
+          description: Chatbot or active configuration not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Configuration retrieval failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
       security:
       - bearerAuth: []
   /actuator:
@@ -307,6 +839,102 @@ components:
           format: uuid
         textAttribute:
           type: string
+    ChatbotConfigRequestDTO:
+      required:
+      - modelId
+      - prompt
+      - temperature
+      - version
+      type: object
+      properties:
+        modelId:
+          type: string
+          format: uuid
+        prompt:
+          type: string
+        temperature:
+          type: number
+          description: Finite JSON number; no additional range is imposed
+          format: double
+        version:
+          maxLength: 20
+          type: string
+      additionalProperties: false
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+    ChatbotConfigResponseDTO:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        chatbotId:
+          type: string
+          format: uuid
+        model:
+          $ref: "#/components/schemas/ModelDTO"
+        prompt:
+          type: string
+        temperature:
+          type: number
+          format: double
+        version:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        active:
+          type: boolean
+        tools:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatbotToolResponseDTO"
+    ChatbotToolResponseDTO:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        toolId:
+          type: string
+          format: uuid
+        toolName:
+          type: string
+        serverId:
+          type: string
+          format: uuid
+        active:
+          type: boolean
+    ModelDTO:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        modelName:
+          type: string
+    ChatbotToolUpdateRequestDTO:
+      required:
+      - active
+      type: object
+      properties:
+        active:
+          type: boolean
+      additionalProperties: false
+    ChatbotToolCreateRequestDTO:
+      required:
+      - toolId
+      type: object
+      properties:
+        toolId:
+          type: string
+          format: uuid
+      additionalProperties: false
     PageMetadata:
       type: object
       properties:
@@ -331,6 +959,19 @@ components:
             $ref: "#/components/schemas/TheEntityResponseDTO"
         page:
           $ref: "#/components/schemas/PageMetadata"
+    ChatbotConfigSummaryDTO:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        active:
+          type: boolean
     Link:
       type: object
       properties:

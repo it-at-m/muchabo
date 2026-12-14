@@ -14,6 +14,9 @@ public final class Authorities {
     public static final String THEENTITY_UPDATE = "hasAnyRole('writer')";
     public static final String THEENTITY_DELETE = "hasAnyRole('writer')";
 
+    public static final String CHATBOT_CONFIG_READ = THEENTITY_GET;
+    public static final String CHATBOT_CONFIG_WRITE = THEENTITY_CREATE;
+
     // Permissions based auth
     // public static final String THEENTITY_GET = "hasAuthority('REFARCH_THEENTITY_READ')";
     // public static final String THEENTITY_GET_ALL = "hasAuthority('REFARCH_THEENTITY_READ')";

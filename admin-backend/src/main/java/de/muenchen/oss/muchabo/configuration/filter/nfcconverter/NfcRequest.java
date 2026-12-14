@@ -32,8 +32,15 @@ public class NfcRequest extends HttpServletRequestWrapper implements HttpServlet
 
     private Map<String, List<String>> headers;
 
+    private final boolean normalizeBody;
+
     public NfcRequest(final HttpServletRequest request) {
+        this(request, true);
+    }
+
+    public NfcRequest(final HttpServletRequest request, final boolean normalizeBody) {
         super(request);
+        this.normalizeBody = normalizeBody;
     }
 
     private void convert() {
@@ -153,6 +160,9 @@ public class NfcRequest extends HttpServletRequestWrapper implements HttpServlet
     @Override
     public BufferedReader getReader() throws IOException {
         log.debug("getReader()");
+        if (!normalizeBody) {
+            return getOriginalRequest().getReader();
+        }
         return new BufferedReader(new NfcReader(getOriginalRequest().getReader()));
     }
 
@@ -175,6 +185,10 @@ public class NfcRequest extends HttpServletRequestWrapper implements HttpServlet
 
     @Override
     public ServletInputStream getInputStream() throws IOException {
+
+        if (!normalizeBody) {
+            return getOriginalRequest().getInputStream();
+        }
 
         final String encoding = getOriginalRequest().getCharacterEncoding();
         final Charset charset = encoding == null ? StandardCharsets.UTF_8 : Charset.forName(encoding);
