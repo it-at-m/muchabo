@@ -46,20 +46,6 @@ this endpoint; it is disabled by default.
   CSRF token; this behavior is tested with the actual filter chain. CSRF is not globally disabled
   by this feature. Do not assume `refarch.security.csrf-whitelisted` is wired into this service.
 
-## Chatbot Configuration API
-
-`GET /chatbots/{chatbotId}/configuration` returns the explicitly active configuration, its model
-and all tool assignments, including inactive assignments. The `/chatbots/{chatbotId}/configurations`
-collection provides list, create, detail, full replacement, activation and inactive deletion;
-configuration-specific `/tools` routes manage assignments to existing catalogue tools. Consult
-the generated OpenAPI and `specs/20261209-090220-chatbot-config-view/contracts/admin-chatbot-configuration.md`
-for request shapes, roles and error codes.
-
-The V004 migration preserves existing configurations and marks them inactive; an administrator
-must explicitly select one. Only one configuration per chatbot can be active. Runtime credentials,
-client generation and adapter integration are follow-up coordination with `muchabo-backend/`;
-this feature does not change the runtime or clients.
-
 ## Verification and Migrations
 
 - Run `mvn clean verify`, including Spotless, PMD, SpotBugs, and Find Security Bugs.

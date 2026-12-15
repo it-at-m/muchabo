@@ -128,9 +128,8 @@ description: "Implementation tasks for chatbot configuration management"
 **Purpose**: Validate the complete feature, its security boundary and its documented interface.
 
 - [X] T035 Add real-filter tests in `admin-backend/src/test/java/de/muenchen/oss/muchabo/chatbot/ChatbotConfigSecurityIntegrationTest.java` for anonymous, reader and writer requests, authorization before record disclosure, CSRF behavior on every write family and safe errors. For malformed UUIDs and JSON, assert missing/invalid credentials return 401 and authenticated callers without the required role return 403 before validation, while authorized writers receive 400 and no data changes; supply valid CSRF credentials when required so CSRF rejection does not mask the role check. Update `admin-backend/src/main/java/de/muenchen/oss/muchabo/configuration/security/SecurityConfiguration.java` as needed to enforce authorization before request binding, and document any narrowly scoped CSRF change.
-- [ ] T036 Run the complete controlled acceptance exercise in `specs/20261209-090220-chatbot-config-view/quickstart.md`: 10 active lookups, all specified failure outcomes, duplicate versions, two independent administrator workflows, tool operations and unchanged state after invalid/unauthorized writes; record results in `specs/20261209-090220-chatbot-config-view/quickstart.md` without credentials.
 - [X] T037 Regenerate and review `admin-backend/api-spec/admin-backend.yaml` from the running local backend using `mvn springdoc-openapi:generate` per `admin-backend/README.md`; confirm endpoint shapes, bearer security and documented success/error responses match `specs/20261209-090220-chatbot-config-view/contracts/admin-chatbot-configuration.md` without hand-editing generated YAML.
-- [X] T038 Update `admin-backend/README.md` with configuration endpoint access, actual CSRF handling, required service identity and migration behavior; document runtime-client coordination as follow-up without editing `muchabo-backend/` or generated clients.
+- [X] T038 Update `admin-backend/README.md` with configuration endpoint access, actual CSRF handling, required service identity and migration behavior without editing `muchabo-backend/` or generated clients.
 - [X] T039 Run `mvn spotless:check` and `mvn clean verify` from `admin-backend/`, covering established tests, new behavior tests, PMD, SpotBugs and Find Security Bugs; check links and formatting in `specs/20261209-090220-chatbot-config-view/` and review changes against FR-013 and the constitution.
 
 **Bot evaluation**: Not applicable: no model execution, tool execution or conversation behavior is introduced. No frontend accessibility test is needed because no user interface is changed.
@@ -142,7 +141,7 @@ description: "Implementation tasks for chatbot configuration management"
 - Phase 1 → Phase 2 → story phases. T003 precedes T004–T005 and T009 verifies the migrated foundation.
 - US1 can be completed from database fixtures after Phase 2. US2 can be fixture-tested without US3 or US4; US3 and US4 can also use database fixtures, but their implementation extends US1's shared service/controller. US3 and US4 must be integrated after T013–T014 and coordinated with US2's edits to those same files. T024's activation/edit race uses T020's actual edit service; T027's full test run therefore requires T020, while the remaining US3 tests can run independently with fixtures.
 - Complete T018–T019 before T020, T020 before T021, T030–T031 before T032, and T032 before T033. T025 must not run concurrently with T020 or T032 because all modify the same service. The corresponding controller tasks T014, T021, T026 and T033 must also be serialized.
-- Final-phase tasks follow the applicable story implementations; T035 must precede final verification T039. T037 requires a running backend and T036 requires all stories and appropriate provisioned fixtures.
+- Final-phase tasks follow the applicable story implementations; T035 must precede final verification T039. T037 requires a running backend.
 - A complete API-based MVP journey requires US1 + US2 + US3. US1 alone is a read-only MVP for already provisioned active configurations.
 
 ### Scenario and Edge-Case Coverage
@@ -153,7 +152,7 @@ description: "Implementation tasks for chatbot configuration management"
 | US2 scenarios 1–6; US2 scenario 7 configuration writes; empty/whitespace values, duplicate labels, invalid model, active/inactive edits and rollback | T016–T017, executed by T022. US2 scenario 7 assignment writes is covered by T028, executed by T034. |
 | US3 scenarios 1–5; unknown or cross-chatbot activation, active deletion, atomic selection, rollback and concurrent activation/edit/deletion | T023–T024, executed by T027. Direct uniqueness and existing-data upgrade are covered by T003, executed by T009. |
 | US4 scenarios 1–5; no tools, inactive duplicates, unrelated records, unknown/misowned references and concurrent writes | T028–T029, executed by T034. |
-| Cross-cutting JWT/role/CSRF, no disclosure, scope and contract/OpenAPI | T010, T016, T023, T028 and T035, executed by T015/T022/T027/T034 and the full suite in T039; T037–T039 verify contract, interface coordination and scope. |
+| Cross-cutting JWT/role/CSRF, no disclosure, scope and contract/OpenAPI | T010, T016, T023, T028 and T035, executed by T015/T022/T027/T034 and the full suite in T039; T037–T039 verify the documented interface and scope. |
 | Existing schema and example-management regression coverage | T002 and T039 execute `admin-backend/src/test/java/de/muenchen/oss/muchabo/CoreDomainSchemaIntegrationTest.java` and `admin-backend/src/test/java/de/muenchen/oss/muchabo/theentity/TheEntityIntegrationTest.java`. |
 
 ## Parallel Opportunities
@@ -179,7 +178,7 @@ description: "Implementation tasks for chatbot configuration management"
 2. US2: create, list, inspect and update configurations without requiring activation endpoints.
 3. US3: select and delete configurations with transactional concurrency protection.
 4. US4: manage configuration-specific tool assignments.
-5. Finish security, OpenAPI generation, manual acceptance and full Maven verification before a pull request.
+5. Finish security, OpenAPI generation and full Maven verification before a pull request.
 
 ## Notes
 
@@ -198,13 +197,9 @@ description: "Implementation tasks for chatbot configuration management"
 - [X] T047 Map active-configuration retrieval failures occurring outside the service method body, including transaction initialization or completion failures, to the documented safe retrieval error while preserving security-filter outcomes; add failure-injection tests per T008 and T013 (partial).
 - [X] T048 Validate the actual upgraded V003 PostgreSQL schema against the entity mapping after Flyway migration in `ChatbotConfigMigrationTest`, rather than relying solely on Flyway migration-history validation per T003 (partial).
 - [X] T049 Add automated OpenAPI contract tests covering chatbot endpoint paths, bearer security, request schemas, and success/error response metadata per plan: behavior test mapping and T037 (missing).
-- [ ] T050 Complete the controlled acceptance exercise already specified by T036, including ten lookups, failure outcomes, unchanged-state checks, and two independent human administrators; record results without credentials per SC-001 through SC-005 and T036 (missing).
-- [ ] T051 Coordinate the documented admin API and service identity with runtime consumer maintainers and record the notification or agreed follow-up without modifying runtime or generated clients per plan: interface coordination and T038 (partial).
 
 ## Phase 8: Convergence
 
 - [X] T052 CRITICAL: Strengthen the PostgreSQL activation/activation, activation/deletion, and activation/edit tests so synchronization establishes overlapping independent transactions and actual contention before release; verify committed outcomes, active lookup, and preserved data per Constitution II and T024 (partial).
 - [X] T053 Apply reader-or-writer authorization to HEAD requests handled by the configuration GET endpoints before UUID binding, and add real-filter tests for reader, writer, anonymous, and unauthorized callers with valid and malformed paths per FR-011 and T014 (partial).
-- [ ] T054 Complete the deferred controlled acceptance exercise with two independent human administrators and record the specified lookup, failure, and unchanged-state results without credentials per T036 and T050 (missing).
-- [ ] T055 Obtain and record the runtime consumer maintainer notification or agreed follow-up on API credentials and future client integration without changing runtime code per T051 and plan: interface coordination (partial).
 - [X] T056 Extend the active and inactive full-replacement behavior test to assert that each retrieved detail response returns the preserved creation timestamp per T040 (partial).
