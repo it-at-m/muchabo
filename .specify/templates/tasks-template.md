@@ -15,7 +15,7 @@ contract and integration tests and bot evaluation gates where applicable. Existi
 be reused, but its test paths and execution must be recorded. Documentation-only changes require
 consistency, reference, and formatting checks rather than application tests.
 
-**Organization**: Executable implementation tasks are grouped by user story to enable independent implementation and testing of each story. Human-owned PR follow-ups are listed separately and are not implementation tasks.
+**Organization**: Tasks are grouped by user story to enable independent implementation and testing of each story.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -162,15 +162,6 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] TXXX [P] Additional unit tests (if required or requested) in tests/unit/
 - [ ] TXXX Security hardening
 - [ ] TXXX Run quickstart.md validation
-
----
-
-## PR Follow-ups (Human-owned; not implementation tasks)
-
-<!-- Include only when needed. Do not assign task IDs or checkboxes here. These actions are
-     completed by people during PR review/acceptance and do not block implementation. -->
-
-- [Human-only acceptance, external coordination, or reviewer action to copy into the PR]
 
 ---
 
