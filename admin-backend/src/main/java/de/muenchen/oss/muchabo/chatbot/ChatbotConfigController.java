@@ -15,11 +15,11 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import jakarta.servlet.http.HttpServletRequest;
 import java.beans.PropertyEditorSupport;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
@@ -33,7 +33,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -285,11 +284,11 @@ public class ChatbotConfigController {
     )
     public ChatbotToolResponseDTO assignTool(@PathVariable("chatbotId") final UUID chatbotId,
             @PathVariable("configId") final UUID configId,
-            @RequestHeader(value = HttpHeaders.CONTENT_TYPE, required = false) final String contentType,
+            final HttpServletRequest request,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(
                     content = @Content(schema = @Schema(implementation = ChatbotToolCreateRequestDTO.class))
             ) @RequestBody final String body) throws HttpMediaTypeNotSupportedException {
-        return service.assignTool(chatbotId, configId, contentType, body);
+        return service.assignTool(chatbotId, configId, request.getContentType(), body);
     }
 
     /// Change the active state of a tool assignment.
@@ -319,11 +318,11 @@ public class ChatbotConfigController {
     // CPD-ON
     public ChatbotToolResponseDTO updateTool(@PathVariable("chatbotId") final UUID chatbotId,
             @PathVariable("configId") final UUID configId, @PathVariable("assignmentId") final UUID assignmentId,
-            @RequestHeader(value = HttpHeaders.CONTENT_TYPE, required = false) final String contentType,
+            final HttpServletRequest request,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(
                     content = @Content(schema = @Schema(implementation = ChatbotToolUpdateRequestDTO.class))
             ) @RequestBody final String body) throws HttpMediaTypeNotSupportedException {
-        return service.updateTool(chatbotId, configId, assignmentId, contentType, body);
+        return service.updateTool(chatbotId, configId, assignmentId, request.getContentType(), body);
     }
 
     /// Remove a tool assignment without deleting the tool.

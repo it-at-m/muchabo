@@ -31,6 +31,8 @@ class ChatbotConfigOpenApiContractTest extends ChatbotConfigTestSupport {
         checkOperation(paths, TOOLS + "/{assignmentId}", "delete", "204", null, false);
         assertError(paths.path(TOOLS).path("post"), "415");
         assertError(paths.path(TOOLS + "/{assignmentId}").path("put"), "415");
+        assertNoContentTypeHeader(paths.path(TOOLS).path("post"));
+        assertNoContentTypeHeader(paths.path(TOOLS + "/{assignmentId}").path("put"));
         for (String[] operation : new String[][] { { DETAIL, "delete" }, { TOOLS, "post" } }) {
             assertError(paths.get(operation[0]).get(operation[1]), "409");
         }
@@ -95,6 +97,11 @@ class ChatbotConfigOpenApiContractTest extends ChatbotConfigTestSupport {
         }
         assertThat(operation.path("responses").has("401")).isTrue();
         assertThat(operation.path("responses").has("403")).isTrue();
+    }
+
+    private void assertNoContentTypeHeader(final JsonNode operation) {
+        assertThat(operation.path("parameters").values().stream()
+                .map(parameter -> parameter.path("name").asString()).toList()).doesNotContain("Content-Type");
     }
 
     private void assertError(final JsonNode operation, final String status) {
