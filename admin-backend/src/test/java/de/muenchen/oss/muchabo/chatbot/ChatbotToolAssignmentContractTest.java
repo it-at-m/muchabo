@@ -104,4 +104,49 @@ class ChatbotToolAssignmentContractTest extends ChatbotConfigTestSupport {
         client.delete().uri(path + "/" + assignment).header(HttpHeaders.AUTHORIZATION, "Bearer reader").exchange().expectStatus().isForbidden();
         assertThat(jdbc.queryForObject("SELECT is_active FROM chatbot_tool WHERE id = ?", Boolean.class, assignment)).isTrue();
     }
+
+    @Test
+    void givenMalformedBodyAndMissingResources_thenResolveResourcesFirst() {
+        UUID bot = chatbot();
+        UUID config = config(bot, model(), false, "prompt");
+        UUID tool = tool(server(), "tool");
+        UUID assignment = assignment(config, tool, true);
+        String missingBotPath = path(UUID.randomUUID(), UUID.randomUUID());
+        client.post().uri(missingBotPath).header(HttpHeaders.AUTHORIZATION, "Bearer writer")
+                .contentType(MediaType.APPLICATION_JSON).body("{").exchange()
+                .expectStatus().isNotFound().expectBody().jsonPath("$.code").isEqualTo("CHATBOT_NOT_FOUND");
+        client.put().uri(missingBotPath + "/" + UUID.randomUUID()).header(HttpHeaders.AUTHORIZATION, "Bearer writer")
+                .contentType(MediaType.APPLICATION_JSON).body("{").exchange()
+                .expectStatus().isNotFound().expectBody().jsonPath("$.code").isEqualTo("CHATBOT_NOT_FOUND");
+        client.post().uri(path(bot, UUID.randomUUID())).header(HttpHeaders.AUTHORIZATION, "Bearer writer")
+                .contentType(MediaType.APPLICATION_JSON).body("{").exchange()
+                .expectStatus().isNotFound().expectBody().jsonPath("$.code").isEqualTo("CONFIGURATION_NOT_FOUND");
+        client.put().uri(path(bot, UUID.randomUUID()) + "/" + UUID.randomUUID())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer writer").contentType(MediaType.APPLICATION_JSON).body("{")
+                .exchange().expectStatus().isNotFound().expectBody().jsonPath("$.code").isEqualTo("CONFIGURATION_NOT_FOUND");
+        client.put().uri(path(bot, config) + "/" + UUID.randomUUID()).header(HttpHeaders.AUTHORIZATION, "Bearer writer")
+                .contentType(MediaType.APPLICATION_JSON).body("{").exchange()
+                .expectStatus().isNotFound().expectBody().jsonPath("$.code").isEqualTo("ASSIGNMENT_NOT_FOUND");
+
+        client.put().uri(path(bot, config) + "/" + assignment).header(HttpHeaders.AUTHORIZATION, "Bearer writer")
+                .contentType(MediaType.APPLICATION_JSON).body("{").exchange()
+                .expectStatus().isBadRequest().expectBody().jsonPath("$.code").isEqualTo("INVALID_INPUT");
+    }
+
+    @Test
+    void givenUnsupportedMediaType_thenReturnUnsupportedMediaTypeResponse() {
+        UUID bot = chatbot();
+        UUID config = config(bot, model(), false, "prompt");
+        UUID tool = tool(server(), "tool");
+        UUID assignment = assignment(config, tool, true);
+        String path = path(bot, config);
+
+        client.post().uri(path).header(HttpHeaders.AUTHORIZATION, "Bearer writer").contentType(MediaType.TEXT_PLAIN)
+                .body("{\"toolId\":\"" + tool + "\"}").exchange()
+                .expectStatus().isEqualTo(415).expectBody().jsonPath("$.code").isEqualTo("UNSUPPORTED_MEDIA_TYPE");
+        client.put().uri(path + "/" + assignment).header(HttpHeaders.AUTHORIZATION, "Bearer writer")
+                .contentType(MediaType.TEXT_PLAIN).body("{\"active\":false}").exchange()
+                .expectStatus().isEqualTo(415).expectBody().jsonPath("$.code").isEqualTo("UNSUPPORTED_MEDIA_TYPE");
+        assertThat(jdbc.queryForObject("SELECT is_active FROM chatbot_tool WHERE id = ?", Boolean.class, assignment)).isTrue();
+    }
 }

@@ -19,10 +19,12 @@ import java.beans.PropertyEditorSupport;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,10 +33,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import tools.jackson.databind.JsonNode;
 
 @RestController
 @RequiredArgsConstructor
@@ -166,7 +168,7 @@ public class ChatbotConfigController {
             @io.swagger.v3.oas.annotations.parameters.RequestBody(
                     content = @Content(schema = @Schema(implementation = ChatbotConfigRequestDTO.class))
             ) @RequestBody final String body) {
-        return service.create(chatbotId, ChatbotConfigRequestDTO.readTree(body));
+        return service.create(chatbotId, body);
     }
 
     /// Replace the editable fields of an existing configuration.
@@ -195,7 +197,7 @@ public class ChatbotConfigController {
             @io.swagger.v3.oas.annotations.parameters.RequestBody(
                     content = @Content(schema = @Schema(implementation = ChatbotConfigRequestDTO.class))
             ) @RequestBody final String body) {
-        return service.update(chatbotId, configId, ChatbotConfigRequestDTO.readTree(body));
+        return service.update(chatbotId, configId, body);
     }
 
     /// Atomically select an existing configuration.
@@ -262,6 +264,10 @@ public class ChatbotConfigController {
                         responseCode = "400", description = "Invalid request",
                         content = @Content(schema = @Schema(implementation = ChatbotConfigExceptionHandler.ErrorResponse.class))
                 ),
+                @ApiResponse(
+                        responseCode = "415", description = "Unsupported media type",
+                        content = @Content(schema = @Schema(implementation = ChatbotConfigExceptionHandler.ErrorResponse.class))
+                ),
                 @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content),
                 @ApiResponse(responseCode = "403", description = "Write access required", content = @Content),
                 @ApiResponse(
@@ -279,10 +285,11 @@ public class ChatbotConfigController {
     )
     public ChatbotToolResponseDTO assignTool(@PathVariable("chatbotId") final UUID chatbotId,
             @PathVariable("configId") final UUID configId,
+            @RequestHeader(value = HttpHeaders.CONTENT_TYPE, required = false) final String contentType,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(
                     content = @Content(schema = @Schema(implementation = ChatbotToolCreateRequestDTO.class))
-            ) @RequestBody final JsonNode body) {
-        return service.assignTool(chatbotId, configId, body);
+            ) @RequestBody final String body) throws HttpMediaTypeNotSupportedException {
+        return service.assignTool(chatbotId, configId, contentType, body);
     }
 
     /// Change the active state of a tool assignment.
@@ -292,6 +299,10 @@ public class ChatbotConfigController {
         { @ApiResponse(responseCode = "200", description = "Assignment updated"),
                 @ApiResponse(
                         responseCode = "400", description = "Invalid request",
+                        content = @Content(schema = @Schema(implementation = ChatbotConfigExceptionHandler.ErrorResponse.class))
+                ),
+                @ApiResponse(
+                        responseCode = "415", description = "Unsupported media type",
                         content = @Content(schema = @Schema(implementation = ChatbotConfigExceptionHandler.ErrorResponse.class))
                 ),
                 @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content),
@@ -308,10 +319,11 @@ public class ChatbotConfigController {
     // CPD-ON
     public ChatbotToolResponseDTO updateTool(@PathVariable("chatbotId") final UUID chatbotId,
             @PathVariable("configId") final UUID configId, @PathVariable("assignmentId") final UUID assignmentId,
+            @RequestHeader(value = HttpHeaders.CONTENT_TYPE, required = false) final String contentType,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(
                     content = @Content(schema = @Schema(implementation = ChatbotToolUpdateRequestDTO.class))
-            ) @RequestBody final JsonNode body) {
-        return service.updateTool(chatbotId, configId, assignmentId, body);
+            ) @RequestBody final String body) throws HttpMediaTypeNotSupportedException {
+        return service.updateTool(chatbotId, configId, assignmentId, contentType, body);
     }
 
     /// Remove a tool assignment without deleting the tool.

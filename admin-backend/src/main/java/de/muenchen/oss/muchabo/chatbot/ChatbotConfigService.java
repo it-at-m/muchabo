@@ -23,11 +23,13 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.InvalidMediaTypeException;
+import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
-import tools.jackson.databind.JsonNode;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 
 @Service
 @RequiredArgsConstructor
@@ -74,9 +76,9 @@ public class ChatbotConfigService {
 
     @PreAuthorize(Authorities.CHATBOT_CONFIG_WRITE)
     @Transactional
-    public ChatbotConfigResponseDTO create(final UUID chatbotId, final JsonNode body) {
+    public ChatbotConfigResponseDTO create(final UUID chatbotId, final String body) {
         final Chatbot chatbot = requireChatbot(chatbotId);
-        final ChatbotConfigRequestDTO request = ChatbotConfigRequestDTO.parse(body);
+        final ChatbotConfigRequestDTO request = ChatbotConfigRequestDTO.parse(ChatbotConfigRequestDTO.readTree(body));
         final Model model = requireModel(request.modelId());
         final ChatbotConfig config = new ChatbotConfig();
         config.setChatbot(chatbot);
@@ -86,10 +88,10 @@ public class ChatbotConfigService {
 
     @PreAuthorize(Authorities.CHATBOT_CONFIG_WRITE)
     @Transactional
-    public ChatbotConfigResponseDTO update(final UUID chatbotId, final UUID configId, final JsonNode body) {
+    public ChatbotConfigResponseDTO update(final UUID chatbotId, final UUID configId, final String body) {
         chatbots.findByIdForUpdate(chatbotId).orElseThrow(() -> new ConfigurationException(ErrorCode.CHATBOT_NOT_FOUND));
         final ChatbotConfig config = requireConfig(chatbotId, configId);
-        final ChatbotConfigRequestDTO request = ChatbotConfigRequestDTO.parse(body);
+        final ChatbotConfigRequestDTO request = ChatbotConfigRequestDTO.parse(ChatbotConfigRequestDTO.readTree(body));
         apply(config, request, requireModel(request.modelId()));
         configurations.flush();
         return toDetail(config);
@@ -125,10 +127,12 @@ public class ChatbotConfigService {
 
     @PreAuthorize(Authorities.CHATBOT_CONFIG_WRITE)
     @Transactional
-    public ChatbotToolResponseDTO assignTool(final UUID chatbotId, final UUID configId, final JsonNode body) {
+    public ChatbotToolResponseDTO assignTool(final UUID chatbotId, final UUID configId, final String contentType, final String body)
+            throws HttpMediaTypeNotSupportedException {
         chatbots.findByIdForUpdate(chatbotId).orElseThrow(() -> new ConfigurationException(ErrorCode.CHATBOT_NOT_FOUND));
         final ChatbotConfig config = requireConfig(chatbotId, configId);
-        final UUID toolId = ChatbotToolCreateRequestDTO.parse(body).toolId();
+        requireJsonContentType(contentType);
+        final UUID toolId = ChatbotToolCreateRequestDTO.parse(ChatbotConfigRequestDTO.readTree(body)).toolId();
         final McpTool tool = tools.findById(toolId).orElseThrow(() -> new ConfigurationException(ErrorCode.TOOL_NOT_FOUND));
         if (assignments.existsByChatbotConfigIdAndMcpToolId(configId, toolId)) {
             throw new ConfigurationException(ErrorCode.TOOL_ALREADY_ASSIGNED);
@@ -148,11 +152,13 @@ public class ChatbotConfigService {
 
     @PreAuthorize(Authorities.CHATBOT_CONFIG_WRITE)
     @Transactional
-    public ChatbotToolResponseDTO updateTool(final UUID chatbotId, final UUID configId, final UUID assignmentId, final JsonNode body) {
+    public ChatbotToolResponseDTO updateTool(final UUID chatbotId, final UUID configId, final UUID assignmentId,
+            final String contentType, final String body) throws HttpMediaTypeNotSupportedException {
         chatbots.findByIdForUpdate(chatbotId).orElseThrow(() -> new ConfigurationException(ErrorCode.CHATBOT_NOT_FOUND));
         requireConfig(chatbotId, configId);
         final ChatbotTool assignment = requireAssignment(configId, assignmentId);
-        assignment.setActive(ChatbotToolUpdateRequestDTO.parse(body).active());
+        requireJsonContentType(contentType);
+        assignment.setActive(ChatbotToolUpdateRequestDTO.parse(ChatbotConfigRequestDTO.readTree(body)).active());
         assignments.flush();
         return toTool(assignment);
     }
@@ -169,6 +175,25 @@ public class ChatbotConfigService {
     private ChatbotTool requireAssignment(final UUID configId, final UUID assignmentId) {
         return assignments.findByIdAndChatbotConfigId(assignmentId, configId)
                 .orElseThrow(() -> new ConfigurationException(ErrorCode.ASSIGNMENT_NOT_FOUND));
+    }
+
+    private void requireJsonContentType(final String contentType) throws HttpMediaTypeNotSupportedException {
+        if (contentType == null) {
+            return;
+        }
+        final MediaType mediaType;
+        try {
+            mediaType = MediaType.parseMediaType(contentType);
+        } catch (InvalidMediaTypeException exception) {
+            final HttpMediaTypeNotSupportedException unsupported = new HttpMediaTypeNotSupportedException(contentType);
+            unsupported.initCause(exception);
+            throw unsupported;
+        }
+        final boolean json = "application".equals(mediaType.getType()) && "json".equals(mediaType.getSubtype())
+                || ("application".equals(mediaType.getType()) && mediaType.getSubtype().endsWith("+json"));
+        if (!json) {
+            throw new HttpMediaTypeNotSupportedException(mediaType, List.of(MediaType.APPLICATION_JSON));
+        }
     }
 
     private boolean isAssignmentDuplicate(final Throwable error) {

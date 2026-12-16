@@ -131,6 +131,8 @@ class ChatbotConfigConcurrencyIntegrationTest extends ChatbotConfigTestSupport {
         });
         assertThat(jdbc.queryForObject("SELECT count(*) FROM chatbot_config WHERE chatbot_id = ? AND is_active", Integer.class, bot)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT is_active FROM chatbot_config WHERE id = ?", Boolean.class, target)).isTrue();
+        client.get().uri("/chatbots/{bot}/configuration", bot).header(HttpHeaders.AUTHORIZATION, "Bearer reader")
+                .exchange().expectStatus().isOk().expectBody().jsonPath("$.id").isEqualTo(target.toString());
     }
 
     @Test
@@ -146,6 +148,8 @@ class ChatbotConfigConcurrencyIntegrationTest extends ChatbotConfigTestSupport {
         assertThat(jdbc.queryForObject("SELECT prompt FROM chatbot_config WHERE id = ?", String.class, first)).isEqualTo("edited");
         assertThat(jdbc.queryForObject("SELECT is_active FROM chatbot_config WHERE id = ?", Boolean.class, first)).isFalse();
         assertThat(jdbc.queryForObject("SELECT is_active FROM chatbot_config WHERE id = ?", Boolean.class, second)).isTrue();
+        client.get().uri("/chatbots/{bot}/configuration", bot).header(HttpHeaders.AUTHORIZATION, "Bearer reader")
+                .exchange().expectStatus().isOk().expectBody().jsonPath("$.id").isEqualTo(second.toString());
     }
 
     @Test

@@ -29,6 +29,8 @@ class ChatbotConfigOpenApiContractTest extends ChatbotConfigTestSupport {
         checkOperation(paths, TOOLS, "post", "201", "ChatbotToolResponseDTO", false);
         checkOperation(paths, TOOLS + "/{assignmentId}", "put", "200", "ChatbotToolResponseDTO", false);
         checkOperation(paths, TOOLS + "/{assignmentId}", "delete", "204", null, false);
+        assertError(paths.path(TOOLS).path("post"), "415");
+        assertError(paths.path(TOOLS + "/{assignmentId}").path("put"), "415");
         for (String[] operation : new String[][] { { DETAIL, "delete" }, { TOOLS, "post" } }) {
             assertError(paths.get(operation[0]).get(operation[1]), "409");
         }

@@ -91,6 +91,49 @@ class ChatbotConfigManagementContractTest extends ChatbotConfigTestSupport {
     }
 
     @Test
+    void givenInvalidTextCharacters_thenRejectBeforePersistenceAndAcceptValidSurrogatePairs() {
+        UUID bot = chatbot();
+        UUID model = model();
+        String path = "/chatbots/" + bot + "/configurations";
+        String nul = "\\u0000";
+        String unpairedSurrogate = "\\ud800";
+        for (String body : new String[] {
+                payload(model, nul, "v"), payload(model, "prompt", nul),
+                payload(model, unpairedSurrogate, "v"), payload(model, "prompt", unpairedSurrogate)
+        }) {
+            client.post().uri(path).header(HttpHeaders.AUTHORIZATION, "Bearer writer")
+                    .contentType(MediaType.APPLICATION_JSON).body(body).exchange()
+                    .expectStatus().isBadRequest().expectBody().jsonPath("$.code").isEqualTo("INVALID_INPUT");
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM chatbot_config", Integer.class)).isZero();
+
+        client.post().uri(path).header(HttpHeaders.AUTHORIZATION, "Bearer writer")
+                .contentType(MediaType.APPLICATION_JSON).body(payload(model, "emoji 😀", "v😀"))
+                .exchange().expectStatus().isCreated().expectBody()
+                .jsonPath("$.prompt").isEqualTo("emoji 😀").jsonPath("$.version").isEqualTo("v😀");
+    }
+
+    @Test
+    void givenMalformedBodyAndMissingResources_thenResolveResourcesFirst() {
+        UUID bot = chatbot();
+        String missingBotPath = "/chatbots/" + UUID.randomUUID() + "/configurations";
+        client.post().uri(missingBotPath).header(HttpHeaders.AUTHORIZATION, "Bearer writer")
+                .contentType(MediaType.APPLICATION_JSON).body("{").exchange()
+                .expectStatus().isNotFound().expectBody().jsonPath("$.code").isEqualTo("CHATBOT_NOT_FOUND");
+        client.put().uri(missingBotPath + "/" + UUID.randomUUID()).header(HttpHeaders.AUTHORIZATION, "Bearer writer")
+                .contentType(MediaType.APPLICATION_JSON).body("{").exchange()
+                .expectStatus().isNotFound().expectBody().jsonPath("$.code").isEqualTo("CHATBOT_NOT_FOUND");
+        client.put().uri("/chatbots/{bot}/configurations/{id}", bot, UUID.randomUUID())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer writer").contentType(MediaType.APPLICATION_JSON).body("{")
+                .exchange().expectStatus().isNotFound().expectBody().jsonPath("$.code").isEqualTo("CONFIGURATION_NOT_FOUND");
+
+        UUID existing = config(bot, model(), false, "existing");
+        client.put().uri("/chatbots/{bot}/configurations/{id}", bot, existing)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer writer").contentType(MediaType.APPLICATION_JSON).body("{")
+                .exchange().expectStatus().isBadRequest().expectBody().jsonPath("$.code").isEqualTo("INVALID_INPUT");
+    }
+
+    @Test
     void givenReaderAndMalformedInput_thenDenyWrite() {
         UUID bot = chatbot();
         client.post().uri("/chatbots/{id}/configurations", bot).header(HttpHeaders.AUTHORIZATION, "Bearer reader")

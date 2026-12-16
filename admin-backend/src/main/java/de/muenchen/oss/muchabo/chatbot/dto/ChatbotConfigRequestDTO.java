@@ -23,6 +23,7 @@ public record ChatbotConfigRequestDTO(UUID modelId, String prompt,
     private static final String PROMPT = "prompt";
     private static final String TEMPERATURE = "temperature";
     private static final String VERSION = "version";
+    private static final char NUL_CHARACTER = '\0';
     private static final Map<String, InputProblem> FIELDS = Map.of(MODEL_ID, InputProblem.MODEL_ID,
             PROMPT, InputProblem.PROMPT, TEMPERATURE, InputProblem.TEMPERATURE, VERSION, InputProblem.VERSION);
     private static final JsonMapper PRECISE_MAPPER = JsonMapper.builder()
@@ -67,6 +68,9 @@ public record ChatbotConfigRequestDTO(UUID modelId, String prompt,
         if (!prompt.isString()) {
             throw new ConfigurationException(InputProblem.PROMPT);
         }
+        if (!isValidWritableText(prompt.asString())) {
+            throw new ConfigurationException(InputProblem.PROMPT);
+        }
         validateTemperature(temperature);
         validateVersion(version);
     }
@@ -83,9 +87,31 @@ public record ChatbotConfigRequestDTO(UUID modelId, String prompt,
     }
 
     private static void validateVersion(final JsonNode version) {
-        if (!version.isString() || version.asString().codePointCount(0, version.asString().length()) > 20) {
+        if (!version.isString() || !isValidWritableText(version.asString())
+                || version.asString().codePointCount(0, version.asString().length()) > 20) {
             throw new ConfigurationException(InputProblem.VERSION);
         }
+    }
+
+    private static boolean isValidWritableText(final String value) {
+        int i = 0;
+        while (i < value.length()) {
+            final char current = value.charAt(i);
+            if (current == NUL_CHARACTER) {
+                return false;
+            }
+            if (Character.isHighSurrogate(current)) {
+                if (i + 1 >= value.length() || !Character.isLowSurrogate(value.charAt(i + 1))) {
+                    return false;
+                }
+                i += 2;
+            } else if (Character.isLowSurrogate(current)) {
+                return false;
+            } else {
+                i++;
+            }
+        }
+        return true;
     }
 
     private static UUID parseUuid(final String modelId) {
