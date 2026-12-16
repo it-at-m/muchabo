@@ -38,8 +38,13 @@ this endpoint; it is disabled by default.
 ## Security
 
 - Enforce method-level role-based access with `@PreAuthorize`.
-- Configure Spring Boot RefArch CSRF exceptions with `refarch.security.csrf-whitelisted` and
-  document why each exception is appropriate.
+- Chatbot configuration reads require `reader` or `writer`; writes require `writer`. Request
+  authorization happens before path and body validation. Service consumers need a bearer-token
+  identity with one of these roles. The optional permission-based profile does not automatically
+  supply these roles and must be verified before use.
+- The resource-server filter accepts valid bearer-authenticated configuration writes without a
+  CSRF token; this behavior is tested with the actual filter chain. CSRF is not globally disabled
+  by this feature. Do not assume `refarch.security.csrf-whitelisted` is wired into this service.
 
 ## Verification and Migrations
 

@@ -4,7 +4,7 @@
 
 ## Authorization
 
-An authenticated bearer token is required. Reads require the existing `reader` or `writer` role; writes require `writer`. Apply method authorization before looking up protected records. A missing/invalid credential returns 401 and an authenticated caller without the required role receives 403; neither response reveals configuration details. The operator must provision a suitable service identity for runtime use. Verify CSRF behavior for changing requests with the real filter chain; do not disable it globally.
+An authenticated bearer token is required. Reads require the existing `reader` or `writer` role; writes require `writer`. Apply method authorization before looking up protected records. A missing/invalid credential returns 401 and an authenticated caller without the required role receives 403; neither response reveals configuration details. Deployments must provision identities with the appropriate role. Verify CSRF behavior for changing requests with the real filter chain; do not disable it globally.
 
 ## Representations
 
@@ -72,6 +72,6 @@ For application errors, respond with a JSON object `{ "code": "...", "message": 
 
 When multiple failures are possible, authenticate and authorize first, then resolve chatbot, configuration and assignment in that order, then validate the action. A nonexistent model is invalid input; a nonexistent assignment target tool uses `TOOL_NOT_FOUND`. A failed transaction must roll back. Known concurrent uniqueness violations map to `TOOL_ALREADY_ASSIGNED`; unexpected storage failures are sanitized. A committed activation is reflected by subsequent active reads; concurrent activations and deletion follow the locking protocol in [data-model.md](../data-model.md).
 
-## Runtime coordination
+## Runtime compatibility note
 
-The active path and `model.modelName`, `prompt`, `temperature` match the *proposed* consumer shape in [the runtime contract](../../002-minimal-agent-runtime/contracts/admin-configuration.md); extra fields are ignored by that proposed consumer. This does not claim that the runtime adapter or service authentication is implemented or agreed. An existing model name may be empty under admin domain rules, in which case the runtime proposal treats the response as unusable and falls back. Coordinate credentials, client generation and any adapter changes separately; no runtime code changes are included here.
+The active path and `model.modelName`, `prompt`, `temperature` match the *proposed* consumer shape in [the runtime contract](../../002-minimal-agent-runtime/contracts/admin-configuration.md); extra fields are ignored by that proposed consumer. This is informational compatibility only: this feature does not implement or depend on a runtime adapter. An existing model name may be empty under admin domain rules, in which case the runtime proposal treats the response as unusable and falls back. No runtime code changes are included here.

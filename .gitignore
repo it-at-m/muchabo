@@ -409,6 +409,7 @@ buildNumber.properties
 # ================ Other =============
 # macOS
 .DS_Store
+Thumbs.db
 
 # ============== IDE specific settings ================
 

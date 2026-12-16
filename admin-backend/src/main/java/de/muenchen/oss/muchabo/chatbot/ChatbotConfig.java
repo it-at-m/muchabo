@@ -51,6 +51,9 @@ public class ChatbotConfig extends BaseEntity {
     @Column(name = "version", nullable = false, length = 20)
     private String version;
 
+    @Column(name = "is_active", nullable = false)
+    private boolean active;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
