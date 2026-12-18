@@ -91,6 +91,25 @@ class ChatbotConfigManagementContractTest extends ChatbotConfigTestSupport {
     }
 
     @Test
+    void givenExtremeNumericExponent_thenRejectCreateAndUpdateWithoutChanges() {
+        UUID bot = chatbot();
+        UUID model = model();
+        UUID existing = config(bot, model, false, "existing");
+        String path = "/chatbots/" + bot + "/configurations";
+        for (String number : new String[] { "1e-2147483648", "1e-400", "1e400" }) {
+            String body = payload(model, "changed", "v").replace("0.5", number);
+            client.post().uri(path).header(HttpHeaders.AUTHORIZATION, "Bearer writer")
+                    .contentType(MediaType.APPLICATION_JSON).body(body).exchange()
+                    .expectStatus().isBadRequest().expectBody().jsonPath("$.code").isEqualTo("INVALID_INPUT");
+            client.put().uri(path + "/" + existing).header(HttpHeaders.AUTHORIZATION, "Bearer writer")
+                    .contentType(MediaType.APPLICATION_JSON).body(body).exchange()
+                    .expectStatus().isBadRequest().expectBody().jsonPath("$.code").isEqualTo("INVALID_INPUT");
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM chatbot_config", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT prompt FROM chatbot_config WHERE id = ?", String.class, existing)).isEqualTo("existing");
+    }
+
+    @Test
     void givenInvalidTextCharacters_thenRejectBeforePersistenceAndAcceptValidSurrogatePairs() {
         UUID bot = chatbot();
         UUID model = model();

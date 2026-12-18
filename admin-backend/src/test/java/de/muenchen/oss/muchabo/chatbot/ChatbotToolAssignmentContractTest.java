@@ -106,6 +106,23 @@ class ChatbotToolAssignmentContractTest extends ChatbotConfigTestSupport {
     }
 
     @Test
+    void givenExtremeNumericExponent_thenRejectAssignmentCreateAndUpdateWithoutChanges() {
+        UUID bot = chatbot();
+        UUID config = config(bot, model(), false, "prompt");
+        UUID tool = tool(server(), "tool");
+        UUID assignment = assignment(config, tool, true);
+        String path = path(bot, config);
+        client.post().uri(path).header(HttpHeaders.AUTHORIZATION, "Bearer writer").contentType(MediaType.APPLICATION_JSON)
+                .body("{\"toolId\":1e-2147483648}").exchange().expectStatus().isBadRequest()
+                .expectBody().jsonPath("$.code").isEqualTo("INVALID_INPUT");
+        client.put().uri(path + "/" + assignment).header(HttpHeaders.AUTHORIZATION, "Bearer writer").contentType(MediaType.APPLICATION_JSON)
+                .body("{\"active\":1e-2147483648}").exchange().expectStatus().isBadRequest()
+                .expectBody().jsonPath("$.code").isEqualTo("INVALID_INPUT");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM chatbot_tool", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT is_active FROM chatbot_tool WHERE id = ?", Boolean.class, assignment)).isTrue();
+    }
+
+    @Test
     void givenMalformedBodyAndMissingResources_thenResolveResourcesFirst() {
         UUID bot = chatbot();
         UUID config = config(bot, model(), false, "prompt");

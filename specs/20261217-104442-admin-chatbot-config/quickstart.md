@@ -55,7 +55,7 @@ From `admin-frontend/`, regenerate the client and run the view:
 ```sh
 npm ci
 npm run pre-build
-VITE_ADMIN_ROLE_CLIENT_ID=local npm run dev
+VITE_BASE_API_PATH=/api/backend VITE_ADMIN_ROLE_CLIENT_ID=local npm run dev
 ```
 
 Use the application through the gateway at `http://localhost:8083/`, with the local identity provider configured and gateway-to-host connectivity available. Do not edit generated API or client files by hand.
