@@ -6,7 +6,7 @@ The current admin OpenAPI specification has no chatbot-configuration lookup, so 
 
 ## Lookup
 
-Make one REST GET per valid, rate-admitted run to an operator-configured URL template containing the chatbot UUID. A proposed local template is:
+Make one REST GET per valid run to an operator-configured URL template containing the chatbot UUID. A proposed local template is:
 
 ```text
 http://127.0.0.1:8086/chatbots/{chatbot_id}/configuration
