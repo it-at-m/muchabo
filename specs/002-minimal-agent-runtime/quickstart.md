@@ -35,7 +35,9 @@ The tests must exercise successful and failing admin lookups, default notice ord
 
 ## Live fallback and streaming smoke test
 
-Start one local worker in a terminal:
+Start one local worker in a terminal. The implementation must update this invocation to ensure
+forwarded-address headers are ignored locally, including by the server, before treating it as a
+validated local startup command:
 
 ```sh
 uv run --frozen uvicorn muchabo.app:app --host 127.0.0.1 --port 8080 --workers 1
@@ -56,4 +58,15 @@ For successful admin lookup, use the controlled mock and temporary HTTPX adapter
 
 ## Deployment boundary
 
-The in-process rolling rate limiter is valid only for one worker and one replica, and restarts reset it. Multi-worker, multi-replica or restart-continuous enforcement requires a trusted shared gateway or another shared mechanism before deployment. Configure only trusted proxy addresses, strip untrusted forwarding headers at the proxy, prevent direct bypass and verify the reported client address. No frontend display is delivered in this feature; consumers must render the fallback event and errors accessibly.
+The in-process rolling rate limiter is valid only for one worker and one replica, and restarts reset it. Multi-worker, multi-replica or restart-continuous enforcement requires a trusted shared gateway or another shared mechanism before deployment. A configuration declaration alone does not prove the running topology; the runtime cannot independently count replicas.
+
+Locally, use the direct connection address and ignore forwarded-address headers; no proxy configuration is required. A load balancer or proxy can pass an original client address in such a header. If the runtime trusts arbitrary callers to provide it, they could spoof addresses to bypass the limit; if it ignores a real proxy, multiple users may share the proxy's limit. Trusted inbound proxy addresses are not outbound `HTTP_PROXY` or `NO_PROXY` settings.
+
+Before exposing a deployment, complete this checklist with the infrastructure owner and retain evidence:
+
+1. Verify the actual running worker and replica counts. Use one worker and one replica, or verify that a trusted shared gateway enforces the same per-client rolling limit across every instance. Recheck after topology changes.
+2. Confirm the actual internal and external traffic paths in the target namespace; do not assume either path bypasses a proxy. Identify immediate proxy addresses and how client-address headers are sanitized.
+3. Trust forwarding headers only from verified immediate proxies, prevent direct bypass, and test the client address seen for both trusted and untrusted paths. Confirm whether an existing gateway already enforces the limit.
+4. Do not expose the deployment if topology, shared enforcement where required, proxy trust or bypass prevention cannot be verified. These external checks do not block local development.
+
+No frontend display is delivered in this feature; consumers must render the fallback event and errors accessibly.
