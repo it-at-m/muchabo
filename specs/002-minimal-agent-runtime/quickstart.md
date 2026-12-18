@@ -58,9 +58,9 @@ For successful admin lookup, use the controlled mock and temporary HTTPX adapter
 
 ## Deployment boundary
 
-The in-process rolling rate limiter is valid only for one worker and one replica, and restarts reset it. Multi-worker, multi-replica or restart-continuous enforcement requires a trusted shared gateway or another shared mechanism before deployment. A configuration declaration alone does not prove the running topology; the runtime cannot independently count replicas.
+The in-process rolling rate limiter is valid only for one worker and one replica. Multi-worker or multi-replica enforcement requires a trusted shared gateway or another shared mechanism before deployment. A configuration declaration alone does not prove the running topology; the runtime cannot independently count replicas.
 
-Locally, use the direct connection address and ignore forwarded-address headers; no proxy configuration is required. A load balancer or proxy can pass an original client address in such a header. If the runtime trusts arbitrary callers to provide it, they could spoof addresses to bypass the limit; if it ignores a real proxy, multiple users may share the proxy's limit. Trusted inbound proxy addresses are not outbound `HTTP_PROXY` or `NO_PROXY` settings.
+Locally, use the direct connection address and ignore forwarded-address headers; no proxy configuration is required. A load balancer or proxy can pass an original client address in such a header. If the runtime trusts arbitrary callers to provide it, they could spoof addresses to bypass the limit; if it ignores a real proxy, multiple users may share the proxy's limit. For example, five clients behind one proxy could be limited to 20 admitted requests per minute combined rather than 20 each, causing unnecessary rejections and reduced availability. Trusted inbound proxy addresses are not outbound `HTTP_PROXY` or `NO_PROXY` settings.
 
 Before exposing a deployment, complete this checklist with the infrastructure owner and retain evidence:
 
