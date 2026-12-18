@@ -31,7 +31,7 @@ uv run --frozen ty check
 uv run --frozen pytest
 ```
 
-The tests must exercise successful and failing admin lookups, default notice ordering, configured model/prompt/temperature, history, rejected inputs, rolling rate-limit boundaries and concurrency, sanitized errors, cancellation, a controlled two-chunk stream that withholds the second chunk until the client has received the first, real loopback streaming, truncation handling and telemetry content/redaction/failure behavior as mapped in [plan.md](plan.md). A mock admin service returning the successful [proposed configuration representation](contracts/admin-configuration.md) verifies the non-fallback path. The real-provider smoke test below is separate; the module test suite must remain deterministic without model or Langfuse credentials. A separately provisioned pinned `@ag-ui/client` check must also verify that its custom-event subscriber receives the notice before text.
+The tests must exercise successful and failing admin lookups, default notice ordering, configured model/prompt/temperature, history, rejected inputs, rolling rate-limit boundaries and concurrency, sanitized errors, cancellation, a controlled two-chunk stream that withholds the second chunk until the client has received the first, real loopback streaming and truncation handling as mapped in [plan.md](plan.md). A mock admin service returning the successful [proposed configuration representation](contracts/admin-configuration.md) verifies the non-fallback path. The real-provider smoke test below is separate; the module test suite must remain deterministic without model credentials. A separately provisioned pinned `@ag-ui/client` check must also verify that its custom-event subscriber receives the notice before text.
 
 ## Live fallback and streaming smoke test
 
@@ -53,18 +53,6 @@ curl -N -X POST 'http://127.0.0.1:8080/public/chatbots/123e4567-e89b-12d3-a456-4
 Expected: `RUN_STARTED`, a `CUSTOM` event named `configuration_fallback`, then one or more assistant text deltas and `RUN_FINISHED`. A client must display the custom event; raw `curl` only shows the wire event. If the configured model is unavailable, expect the fallback event followed by sanitized `RUN_ERROR`, not `RUN_FINISHED`. No credential or raw upstream error should appear. The complete contract is in [chat-runtime.md](contracts/chat-runtime.md).
 
 For successful admin lookup, use the controlled mock and temporary HTTPX adapter in the automated suite until the admin team implements and agrees the integration. The current admin OpenAPI specification has no chatbot-configuration lookup; check the specification and generated client before implementation as described in `muchabo-backend/README.md`. Once the agreed endpoint is available, regenerate the admin specification and Python client using the component READMEs, replace the temporary adapter with the generated operation in follow-up work, and verify that an existing chatbot UUID yields the returned model, prompt and temperature without a fallback event. The proposed path is not an existing endpoint; do not edit generated code manually.
-
-## Langfuse smoke test
-
-Tracing is always attempted. To test it after implementation, obtain an approved Langfuse project; self-hosted deployments must be version 4.59.0 or newer. Add the following to the existing local `.env`, replacing placeholders without sharing the values:
-
-```dotenv
-LANGFUSE_BASE_URL=https://your-approved-langfuse.example
-LANGFUSE_PUBLIC_KEY=your-langfuse-public-key
-LANGFUSE_SECRET_KEY=your-langfuse-secret-key
-```
-
-Restart the runtime and repeat the sample request twice with the same `threadId` and distinct `runId` values, using synthetic data. After background export, inspect the project's Langfuse traces: both runs should appear in one session while the same Langfuse secret is configured; each run and model operation should be linked, the configuration source should be `default`, and timing, outcome, model, available usage, user/history/response content and approved decision/state summaries should be visible. System prompts and raw caller identifiers must not appear; configured secrets and recognizable credential patterns must be redacted. Unknown secrets in free text may escape detection. Rotate the Langfuse secret in a controlled environment and repeat: the new run should appear in a new session group. Tool calls are not produced by this release. A lack of a trace may indicate configuration or export failure; it must not change the chat result. Content-bearing traces may persist according to Langfuse retention, so review access and retention before enabling them. See [tracing.md](contracts/tracing.md) for privacy, failure and retention requirements.
 
 ## Deployment boundary
 

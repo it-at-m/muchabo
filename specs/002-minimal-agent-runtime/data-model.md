@@ -1,6 +1,6 @@
 # Data Model: Minimal Agent Runtime
 
-This design describes request-scoped values, not a database schema. In this release the runtime persists no conversation or configuration records for later chat requests; Langfuse may retain redacted conversation content as traces under the operator's retention policy. A conversation checkpointer may be specified separately in a future feature. See [contracts](contracts/) for wire-level representations.
+This design describes request-scoped values, not a database schema. In this release the runtime persists no conversation or configuration records for later chat requests. A conversation checkpointer may be specified separately in a future feature. See [contracts](contracts/) for wire-level representations.
 
 ## Chatbot reference
 
@@ -41,9 +41,3 @@ The current message follows the history. The configured system prompt is indepen
 ## Rate-limit state
 
 An anonymous caller is keyed by its trusted source address. Keep timestamps for admitted requests using a monotonic clock in the rolling 60-second window, prune timestamps at or before the cutoff, and perform check-and-admit atomically. The 21st request during that window is rejected without an admin or model call; failures after admission still count. Expire idle keys without evicting active entries and resetting their quotas. This state is operational and transient, not conversation persistence. A single-process deployment is required for the in-memory limiter; multiple workers or replicas require a shared enforcement mechanism before deployment. Restart resets local limiter state; deployments requiring continuity must enforce the same limit at a trusted gateway. Proxy headers are ignored unless the immediate peer is explicitly trusted; deployers must configure the proxy boundary correctly.
-
-## Operational trace
-
-For every admitted run, the runtime attempts an internally identified trace containing a run observation, lookup observation and, if invoked, model observation. Runs with the same caller-supplied thread ID are grouped using a keyed pseudonymous session ID, not the raw thread ID, while the same Langfuse secret is in use; rotating that secret starts a new group. Traces include approved user messages, supplied history, generated responses, operational decision summaries and approved agent execution state. Configured secrets, recognizable credential patterns, request identifiers and source IP are redacted; unknown secrets in free text may escape detection. Raw caller-supplied IDs, chatbot UUID, source address, system prompts, raw upstream data and exception text are not intentionally exported. Tool calls remain unsupported in this release; if added later, their approved inputs and results must pass the same sanitizer. Details and the export boundary are in [tracing.md](contracts/tracing.md).
-
-Trace records containing redacted conversation and execution content, and pseudonymous session associations, can persist in the operator-configured Langfuse deployment under its retention policy; they are not retrieved as history for future chat requests. This is distinct from a future conversation checkpointer, which is not part of this release. Operators must review access and retention before enabling tracing. Tracing is best-effort, and missing configuration or a lost collector does not change the run lifecycle.

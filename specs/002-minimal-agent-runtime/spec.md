@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "minimal agent runtime quiz me for details", supplemented by the user's answers about configuration lookup, streaming, model access and fallback, and the request to integrate Langfuse tracing.
+**Input**: User description: "minimal agent runtime quiz me for details", supplemented by the user's answers about configuration lookup, streaming, model access and fallback.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -62,22 +62,6 @@ As an operator, I want invalid requests, excessive traffic and service failures 
 
 ---
 
-### User Story 4 - Observe agent runs (Priority: P2)
-
-As an operator, I want to inspect agent run timings, outcomes and relevant conversation and execution content in Langfuse, so that I can diagnose failures and configuration fallbacks while excluding credentials and secrets.
-
-**Why this priority**: Operators need visibility into the new runtime while protecting anonymous callers' data.
-
-**Independent Test**: Configure a controlled collector, run successful, fallback and failed requests including multiple turns in one session, and inspect exported records. Repeat with missing credentials or the collector unavailable.
-
-**Acceptance Scenarios**:
-
-1. **Given** Langfuse is configured and available, **When** an admitted request completes, **Then** its trace records the run and model operation, their durations, outcome, model identifier, configuration source and available token usage (FR-013).
-2. **Given** Langfuse is configured and available, **When** a request uses the default configuration or the model fails, **Then** its trace records the fallback or failure outcome without capturing exception messages (FR-013, FR-014).
-3. **Given** credentials are absent or Langfuse is unavailable, **When** a valid request is processed, **Then** the chat result and streaming behavior remain independent of tracing and the operator is warned (FR-013, FR-015).
-4. **Given** available messages, generated response content, operational decisions and agent state contain distinctive values alongside seeded credentials and secrets, **When** success and error traces are exported, **Then** the approved content available for each run is present, credentials and secrets are redacted, and raw caller identifiers are absent (FR-014).
-5. **Given** two requests with the same conversation thread identifier and the same Langfuse secret, **When** both traces are exported, **Then** Langfuse groups them in one session without receiving the raw thread identifier; different thread identifiers and runs after secret rotation produce different session groups (FR-013, FR-014).
-
 ### Edge Cases
 
 - A valid but unknown chatbot UUID triggers the visible default, as do admin authorization failures, timeouts and malformed responses; malformed UUID input itself is rejected before lookup.
@@ -88,7 +72,6 @@ As an operator, I want to inspect agent run timings, outcomes and relevant conve
 - A model stream ending without a finish reason or with a truncation reason such as `length` is incomplete and MUST produce a failure indication, never successful completion.
 - Limits apply to anonymous callers and must not turn a rejected request into a model invocation.
 - The default on admin access denial is intentional for this first version: it provides only the shared default, never a protected configuration. Deployments must account for this behavior.
-- Tracing initialization, export and shutdown failures must not cause a response failure or expose credentials or secrets; unsent traces may be lost. Traces include conversation and execution content and may persist under Langfuse retention, but are not retrieved as conversation history. Operators must review access and retention before enabling this content-bearing telemetry.
 
 ## Requirements *(mandatory)*
 
@@ -100,15 +83,12 @@ As an operator, I want to inspect agent run timings, outcomes and relevant conve
 - **FR-004**: When lookup returns a usable configuration, the runtime MUST use its model name, prompt and temperature for that request. Tool assignments, if returned, MUST NOT be executed in this feature.
 - **FR-005**: On any configuration lookup failure, including a timeout, unavailable service, not found, authorization failure, or malformed or unusable response, the runtime MUST use the built-in default and identify the fallback to the caller before generated text. The default prompt MUST be "You are a helpful assistant. Answer clearly and concisely. If you do not know, say so." and its temperature MUST be 0.2.
 - **FR-006**: The runtime MUST generate real model responses through an OpenAI-compatible model service and deliver response text incrementally with a completion indication through the project's AG-UI conversation interface.
-- **FR-007**: In this release, the runtime MUST use only the history supplied with the current request and MUST NOT persist or recover conversation history for later chat requests. Langfuse may retain redacted conversation content as traces under the operator's retention policy; the runtime MUST NOT retrieve those traces as chat history. A future feature may introduce a conversation checkpointer under a separately specified contract.
+- **FR-007**: In this release, the runtime MUST use only the history supplied with the current request and MUST NOT persist or recover conversation history for later chat requests. A future feature may introduce a conversation checkpointer under a separately specified contract.
 - **FR-008**: Operators MUST be able to supply the model service address, default model name and any required credentials for local operation through `.env`; model service and model values remain deployment decisions. Credentials MUST NOT be included in caller-visible output.
 - **FR-009**: Invalid input MUST be rejected with an actionable error; the runtime MUST accept only user and assistant history messages and MUST NOT invoke the model for a rejected request.
 - **FR-010**: The anonymous conversation interface MUST be under `/public/**`, retain an explicit anonymous context, and enforce a limit of 20 admitted conversation requests per caller per rolling minute, identifying a caller by its source address. Requests exceeding the limit MUST be rejected with a rate-limit indication without invoking the model; trusted proxy handling must be documented for deployments that use a proxy.
 - **FR-011**: When generation fails, including after streaming starts, when the stream ends without a terminal finish reason, or when its terminal reason indicates truncation (such as `length`), the runtime MUST convey failure to the caller without claiming successful completion or exposing credentials or internal service error details.
 - **FR-012**: The first release MUST provide model-only conversation behavior: tool execution, persistent conversations and frontend changes are out of scope. A future conversation checkpointer may be introduced separately; this release MUST NOT implement or rely on one. Future capabilities must not require changing the meaning of the chatbot UUID, current message or supplied history. Acceptance: the documented conversation contract assigns those fields only their present meanings and does not reserve them for tools or persistence.
-- **FR-013**: The runtime MUST always attempt Langfuse tracing for admitted runs, including run and model-operation duration, success/failure, model identifier, admin/default configuration source and token usage when provided. Traces of requests with the same conversation thread identifier MUST be grouped into one Langfuse session while the same Langfuse secret is in use; rotating that secret starts a new session group. Operators MUST be able to configure the tracing destination and credentials locally through `.env`.
-- **FR-014**: Exported traces MUST include user messages, supplied conversation history, generated responses, operational decision summaries and agent execution state needed to explain a run. Tool calls and results MUST be included if tool execution is added in a future feature; this release rejects tool calls and does not execute tools. Traces MUST NOT intentionally include system prompts, chatbot UUIDs, raw caller-supplied identifiers, IP addresses, credentials, raw upstream payloads, exception messages or stack traces. Before export, the runtime MUST redact configured credentials and secrets, recognizable credential patterns and known request identifiers from permitted content; it MUST drop affected observations if sanitization fails. Redaction of unknown secrets in free text is best-effort and cannot guarantee detection. Run trace IDs MUST be internally generated; session grouping MUST use a privacy-preserving pseudonym of the thread identifier.
-- **FR-015**: Tracing initialization or export failure, missing credentials or an unavailable tracing service MUST NOT change the chat response or prevent generation. Tracing failures MUST be reported to operators without exposing sensitive values; tracing is best-effort and no delivery guarantee is implied.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -116,7 +96,6 @@ As an operator, I want to inspect agent run timings, outcomes and relevant conve
 - **Agent configuration**: A chatbot's model name, prompt and temperature, selected by the administration service; a shared built-in default is used on lookup failure.
 - **Conversation request**: Current user message and optional ordered user/assistant history, scoped to one request.
 - **Response stream**: Incremental response text, completion or failure indication, and, when applicable, a fallback notice.
-- **Operational trace**: A separately retained record of operational metadata plus approved conversation and execution content, with credentials and secrets redacted and caller identifiers pseudonymized or excluded.
 
 ## Success Criteria *(mandatory)*
 
@@ -127,15 +106,13 @@ As an operator, I want to inspect agent run timings, outcomes and relevant conve
 - **SC-003**: In acceptance checks for invalid input, rate limiting and generation failures both before and during streaming—including a missing finish reason and a terminal truncation reason such as `length`—100% produce the specified rejection or failure indication, without a false success or exposed credentials.
 - **SC-004**: In a controlled model-service fixture, the first response segment is visible within 5 seconds for at least 9 of 10 valid requests. This is an acceptance target, not a guarantee for external service latency.
 - **SC-005**: In an acceptance review, two reviewers can independently identify whether a response used the default in all tested fallback cases and explain how to retry an invalid request using the reported error.
-- **SC-006**: In controlled checks of successful, fallback and failed runs, 100% of exported traces contain the expected outcome and all approved conversation/execution content available for that run; seeded credentials and secrets are redacted, and raw caller identifiers are absent. Chat behavior remains unchanged in 100% of missing-configuration and unavailable-tracing checks. Two runs with the same thread identifier and Langfuse secret are grouped into one session; different thread identifiers and runs after secret rotation are not.
 
 ## Assumptions
 
 - **Affected modules and boundaries**: Implementation is limited to `muchabo-backend/`. The existing frontend is not changed. The administration backend must eventually provide a documented REST GET lookup by chatbot UUID returning one usable configuration; it does not currently expose this core configuration endpoint. Its implementation and selection policy are separate work.
 - **Integration contract**: A successful lookup supplies at least model name, prompt and temperature. The precise endpoint path, response representation and administrative access details are to be coordinated with the administration service; until that service exists, unsuccessful lookup invokes the agreed default.
 - **Service setup**: The OpenAI-compatible service address and model name are not yet selected. A real response requires an available service, a configured model and any necessary credentials; local `.env` settings supply these deployment-specific values. Secrets are not built in.
-- **Behavior and scope**: History is supplied by the caller, not retained or retrieved by the runtime for later chat requests. Redacted conversation content may be retained in Langfuse traces. Tool use, a potential conversation checkpointer, frontend implementation, administration endpoint implementation and configuration management are deferred. Extensibility does not require speculative capabilities in this release.
+- **Behavior and scope**: History is supplied by the caller, not retained or retrieved by the runtime for later chat requests. Tool use, a potential conversation checkpointer, tracing, frontend implementation, administration endpoint implementation and configuration management are deferred. Extensibility does not require speculative capabilities in this release.
 - **Operational defaults**: The 20-request rolling-minute limit and controlled first-segment target are initial specification defaults, not measured production capacity. Operators must account for shared addresses and trusted proxies when deploying the public interface.
-- **Tracing**: Langfuse tracing is always attempted and includes approved conversation and execution content. The operator supplies an approved destination and credentials, reviews access and retention, and controls retention in Langfuse; trace content and pseudonymous session associations may persist there even though conversation history is not stored or retrieved by the runtime. System prompts and configured or recognizable credentials/secrets are excluded or redacted, but unknown secrets in free text may escape detection; chat continues if tracing cannot be delivered.
 - **Default and protection**: The built-in prompt and temperature were proposed and accepted for this draft. Fallback on every lookup error, including authorization errors, is an explicit first-version decision, not proof that the requested chatbot exists or that access to its configuration is authorized.
 - **Verification**: Automated behavior tests in `muchabo-backend/` must cover every acceptance scenario and important edge case, including controlled administration and model failures; applicable module tests and quality checks remain required. A live model service is needed to demonstrate real operation, while controlled services can make automated tests repeatable.
