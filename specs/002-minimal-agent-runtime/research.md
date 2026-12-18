@@ -35,13 +35,6 @@
 - **Alternatives considered**: Always using a hardcoded default skips required lookup. Choosing a configuration version locally contradicts the admin ownership decision. Failing closed on admin 401/403 would contradict the user's explicit fallback choice; its security consequences require deployment review.
 - **Sources**: [HTTPX 0.28.1 timeout documentation](https://github.com/encode/httpx/blob/0.28.1/docs/advanced/timeouts.md), [HTTPX async client lifecycle](https://github.com/encode/httpx/blob/0.28.1/docs/async.md), [specification](spec.md).
 
-## Anonymous rate limit and proxy boundary
-
-- **Decision**: In a single worker, maintain atomic per-source rolling windows using monotonic timestamps, admitting 20 requests in 60 seconds. Reject the next request with HTTP 429 and `Retry-After`; admission counts even if an upstream subsequently fails. Use the ASGI server's trusted client address; ignore arbitrary forwarding headers, configure trusted proxy addresses and prevent bypass. Clean expired state without evicting active quotas.
-- **Rationale**: Meets the specified rate and makes spoofing of client addresses harder without adding a distributed store. Multiple workers or replicas cannot share this in-memory limiter, and restart resets it; require one enforcement process or an appropriately configured shared gateway for those deployments.
-- **Alternatives considered**: A fixed window admits bursts across boundaries; trusting all forwarded headers enables bypass; a new distributed store is speculative for the single-process first release.
-- **Sources**: [FastAPI behind a proxy](https://fastapi.tiangolo.com/advanced/behind-a-proxy/), [specification](spec.md).
-
 ## Verification strategy
 
 - **Decision**: Use Pydantic AI's controlled test model and HTTPX mocks/fixtures for deterministic content, histories, error paths and configuration. For incremental delivery, pause a controlled model between two chunks, assert the client receives the first chunk before releasing the second, and then assert completion; also test actual socket delivery and disconnect on a loopback ASGI server. Test missing and `length` finish reasons as failures. Run an opt-in live provider smoke test. Add an official pinned AG-UI client compatibility check, including the fallback subscriber and `protocolVersion`, as a separately provisioned consumer check.

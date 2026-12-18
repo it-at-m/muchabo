@@ -32,12 +32,10 @@ The current message follows the history. The configured system prompt is indepen
 
 ## Execution lifecycle
 
-1. Validate the request and apply the per-source rate limit; reject without model execution on failure.
+1. Validate the request; reject invalid input without model execution.
 2. Attempt admin lookup with a bounded timeout. A valid response selects `admin`; any failure selects `default`.
 3. Start the response stream. If `default`, emit a caller-visible fallback indication before any generated text, even if the model subsequently fails.
 4. Forward incremental model text, then report either successful completion or a sanitized failure, never both.
 5. On disconnect, cancel/close upstream work and release resources. There is no resumption state.
 
-## Rate-limit state
-
-An anonymous caller is keyed by its trusted source address. Keep timestamps for admitted requests using a monotonic clock in the rolling 60-second window, prune timestamps at or before the cutoff, and perform check-and-admit atomically. The 21st request during that window is rejected without an admin or model call; failures after admission still count. Expire idle keys without evicting active entries and resetting their quotas. This state is operational and transient, not conversation persistence. A single-process deployment is required for the in-memory limiter; multiple workers or replicas require a shared enforcement mechanism before deployment. Proxy headers are ignored unless the immediate peer is explicitly trusted; deployers must configure the proxy boundary correctly.
+This release does not implement runtime rate limiting. Callers are anonymous, and protocol metadata such as `threadId` is caller-controlled rather than an authenticated identity. Deployers should assess abuse and model-cost exposure before exposing the runtime publicly.

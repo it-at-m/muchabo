@@ -46,19 +46,18 @@ As a caller, I want the runtime to use the configuration chosen for my chatbot, 
 
 ### User Story 3 - Operate the public runtime safely (Priority: P2)
 
-As an operator, I want invalid requests, excessive traffic and service failures to be handled predictably, so that anonymous callers receive useful feedback and secrets are not disclosed.
+As an operator, I want invalid requests and service failures to be handled predictably, so that anonymous callers receive useful feedback and secrets are not disclosed.
 
-**Why this priority**: Anonymous access needs clear limits and safe failure behavior.
+**Why this priority**: Anonymous access needs predictable validation and safe failure behavior.
 
-**Independent Test**: Send invalid and excessive requests and simulate model failures before and during a response; verify visible outcomes and absence of credentials in responses.
+**Independent Test**: Send invalid requests and simulate model failures before and during a response; verify visible outcomes and absence of credentials in responses.
 
 **Acceptance Scenarios**:
 
 1. **Given** a missing or malformed chatbot UUID, an empty message, or an invalid history, **When** a caller submits a request, **Then** it is rejected with an actionable error and no model request is made (FR-001, FR-009).
-2. **Given** a caller has submitted 20 accepted requests in one minute, **When** that caller submits another within the same minute, **Then** the request is rejected with a rate-limit indication and no model request is made (FR-010).
-3. **Given** the model service cannot produce a complete answer, including a stream ending without a finish reason or with a truncation reason such as `length`, **When** generation fails before or after response text starts, **Then** the caller receives a failure indication rather than a successful completion; any already delivered text is not represented as a complete answer (FR-011).
-4. **Given** local service settings and credentials, **When** a caller receives a response, fallback notice or error, **Then** those credentials and internal service error details are not exposed (FR-008, FR-011).
-5. **Given** a local `.env` with a service address, default model name and required credentials, **When** the default configuration is used, **Then** the runtime connects using those settings (FR-008).
+2. **Given** the model service cannot produce a complete answer, including a stream ending without a finish reason or with a truncation reason such as `length`, **When** generation fails before or after response text starts, **Then** the caller receives a failure indication rather than a successful completion; any already delivered text is not represented as a complete answer (FR-011).
+3. **Given** local service settings and credentials, **When** a caller receives a response, fallback notice or error, **Then** those credentials and internal service error details are not exposed (FR-008, FR-011).
+4. **Given** a local `.env` with a service address, default model name and required credentials, **When** the default configuration is used, **Then** the runtime connects using those settings (FR-008).
 
 ---
 
@@ -70,7 +69,7 @@ As an operator, I want invalid requests, excessive traffic and service failures 
 - An empty history is valid; omitted history is treated as empty. Caller-supplied history contains user and assistant messages only and cannot replace the configured prompt.
 - A disconnect ends delivery to that caller; the runtime does not persist the partial conversation for later resumption.
 - A model stream ending without a finish reason or with a truncation reason such as `length` is incomplete and MUST produce a failure indication, never successful completion.
-- Limits apply to anonymous callers and must not turn a rejected request into a model invocation.
+- This release does not rate-limit anonymous callers. Deployers should assess abuse and model-cost exposure before public exposure and may provide controls outside the runtime.
 - The default on admin access denial is intentional for this first version: it provides only the shared default, never a protected configuration. Deployments must account for this behavior.
 
 ## Requirements *(mandatory)*
@@ -79,14 +78,14 @@ As an operator, I want invalid requests, excessive traffic and service failures 
 
 - **FR-001**: The runtime MUST accept anonymous conversation requests containing a chatbot UUID, a current user message containing at least one non-whitespace character and optional conversation history. It MUST reject missing or malformed identifiers, empty or whitespace-only messages and invalid history before model execution.
 - **FR-002**: The runtime MUST preserve the supplied history order, distinguish user and assistant messages, and include the current message after that history. Caller-supplied messages MUST NOT replace the selected configuration's prompt.
-- **FR-003**: For each valid, rate-admitted request, the runtime MUST request the configuration associated with the supplied chatbot UUID from the administration service using a REST GET lookup. The administration service decides which single configuration is returned; the runtime MUST NOT choose among versions. The new administration endpoint itself is outside this feature.
+- **FR-003**: For each valid request, the runtime MUST request the configuration associated with the supplied chatbot UUID from the administration service using a REST GET lookup. The administration service decides which single configuration is returned; the runtime MUST NOT choose among versions. The new administration endpoint itself is outside this feature.
 - **FR-004**: When lookup returns a usable configuration, the runtime MUST use its model name, prompt and temperature for that request. Tool assignments, if returned, MUST NOT be executed in this feature.
 - **FR-005**: On any configuration lookup failure, including a timeout, unavailable service, not found, authorization failure, or malformed or unusable response, the runtime MUST use the built-in default and identify the fallback to the caller before generated text. The default prompt MUST be "You are a helpful assistant. Answer clearly and concisely. If you do not know, say so." and its temperature MUST be 0.2.
 - **FR-006**: The runtime MUST generate real model responses through an OpenAI-compatible model service and deliver response text incrementally with a completion indication through the project's AG-UI conversation interface.
 - **FR-007**: In this release, the runtime MUST use only the history supplied with the current request and MUST NOT persist or recover conversation history for later chat requests. A future feature may introduce a conversation checkpointer under a separately specified contract.
 - **FR-008**: Operators MUST be able to supply the model service address, default model name and any required credentials for local operation through `.env`; model service and model values remain deployment decisions. Credentials MUST NOT be included in caller-visible output.
 - **FR-009**: Invalid input MUST be rejected with an actionable error; the runtime MUST accept only user and assistant history messages and MUST NOT invoke the model for a rejected request.
-- **FR-010**: The anonymous conversation interface MUST be under `/public/**`, retain an explicit anonymous context, and enforce a limit of 20 admitted conversation requests per caller per rolling minute, identifying a caller by its source address. Requests exceeding the limit MUST be rejected with a rate-limit indication without invoking the model; trusted proxy handling must be documented for deployments that use a proxy.
+- **FR-010**: The anonymous conversation interface MUST be under `/public/**` and retain an explicit anonymous context. This release MUST NOT implement runtime rate limiting. Deployers should assess abuse and model-cost exposure before public exposure; rate limiting or other traffic controls are deferred to a separately specified feature and may be provided externally.
 - **FR-011**: When generation fails, including after streaming starts, when the stream ends without a terminal finish reason, or when its terminal reason indicates truncation (such as `length`), the runtime MUST convey failure to the caller without claiming successful completion or exposing credentials or internal service error details.
 - **FR-012**: The first release MUST provide model-only conversation behavior: tool execution, persistent conversations and frontend changes are out of scope. A future conversation checkpointer may be introduced separately; this release MUST NOT implement or rely on one. Future capabilities must not require changing the meaning of the chatbot UUID, current message or supplied history. Acceptance: the documented conversation contract assigns those fields only their present meanings and does not reserve them for tools or persistence.
 
@@ -103,7 +102,7 @@ As an operator, I want invalid requests, excessive traffic and service failures 
 
 - **SC-001**: In a controlled acceptance run of 10 valid requests with an available configuration and model service, all 10 produce incremental text followed by a completion indication. In the behavior test, pause the controlled model between two chunks and require the client to observe the first chunk before the test releases the second; then verify completion.
 - **SC-002**: In acceptance checks for unavailable service, not found, access denial and malformed configuration, 100% use the default and show the fallback notice before any generated text.
-- **SC-003**: In acceptance checks for invalid input, rate limiting and generation failures both before and during streaming—including a missing finish reason and a terminal truncation reason such as `length`—100% produce the specified rejection or failure indication, without a false success or exposed credentials.
+- **SC-003**: In acceptance checks for invalid input and generation failures both before and during streaming—including a missing finish reason and a terminal truncation reason such as `length`—100% produce the specified rejection or failure indication, without a false success or exposed credentials.
 - **SC-004**: In a controlled model-service fixture, the first response segment is visible within 5 seconds for at least 9 of 10 valid requests. This is an acceptance target, not a guarantee for external service latency.
 - **SC-005**: In an acceptance review, two reviewers can independently identify whether a response used the default in all tested fallback cases and explain how to retry an invalid request using the reported error.
 
@@ -113,6 +112,6 @@ As an operator, I want invalid requests, excessive traffic and service failures 
 - **Integration contract**: A successful lookup supplies at least model name, prompt and temperature. The precise endpoint path, response representation and administrative access details are to be coordinated with the administration service; until that service exists, unsuccessful lookup invokes the agreed default.
 - **Service setup**: The OpenAI-compatible service address and model name are not yet selected. A real response requires an available service, a configured model and any necessary credentials; local `.env` settings supply these deployment-specific values. Secrets are not built in.
 - **Behavior and scope**: History is supplied by the caller, not retained or retrieved by the runtime for later chat requests. Tool use, a potential conversation checkpointer, tracing, frontend implementation, administration endpoint implementation and configuration management are deferred. Extensibility does not require speculative capabilities in this release.
-- **Operational defaults**: The 20-request rolling-minute limit and controlled first-segment target are initial specification defaults, not measured production capacity. Operators must account for shared addresses and trusted proxies when deploying the public interface.
+- **Operational defaults**: This release does not impose runtime rate limits. Operators should assess abuse and model-cost exposure before publicly exposing the anonymous interface and provide external controls if needed. The controlled first-segment target is not a production capacity guarantee.
 - **Default and protection**: The built-in prompt and temperature were proposed and accepted for this draft. Fallback on every lookup error, including authorization errors, is an explicit first-version decision, not proof that the requested chatbot exists or that access to its configuration is authorized.
 - **Verification**: Automated behavior tests in `muchabo-backend/` must cover every acceptance scenario and important edge case, including controlled administration and model failures; applicable module tests and quality checks remain required. A live model service is needed to demonstrate real operation, while controlled services can make automated tests repeatable.

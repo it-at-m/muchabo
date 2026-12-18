@@ -6,7 +6,7 @@
 
 ## Summary
 
-Add a model-only, anonymous AG-UI streaming endpoint to `muchabo-backend/`. For each validated, rate-admitted request, look up the admin-selected configuration by chatbot UUID. Use its model, prompt and temperature, or a visibly announced shared default on any lookup failure. Forward caller-supplied history to an OpenAI-compatible service without persistence. Separate the request, admin-lookup and model adapters sufficiently to test them without implementing future tools, storage or tracing. See [research.md](research.md), [data-model.md](data-model.md) and [contracts/](contracts/).
+Add a model-only, anonymous AG-UI streaming endpoint to `muchabo-backend/`. For each validated request, look up the admin-selected configuration by chatbot UUID. Use its model, prompt and temperature, or a visibly announced shared default on any lookup failure. Forward caller-supplied history to an OpenAI-compatible service without persistence. Separate the request, admin-lookup and model adapters sufficiently to test them without implementing future tools, storage, tracing or rate limiting. See [research.md](research.md), [data-model.md](data-model.md) and [contracts/](contracts/).
 
 ## Technical Context
 
@@ -14,19 +14,19 @@ Add a model-only, anonymous AG-UI streaming endpoint to `muchabo-backend/`. For 
 
 **Primary Dependencies**: Existing FastAPI, HTTPX, Pydantic Settings and Uvicorn; add `pydantic-ai-slim[openai,ag-ui]==2.78.0` and lock compatible transitive dependencies during implementation. Verify adapter and Python 3.14 compatibility in the actual environment. No tool dependencies for this slice.
 
-**Storage**: No persistent runtime conversation history or retrieval for later chat requests in this release; transient, expiring per-process rate-limit state. A conversation checkpointer may be specified separately in a future feature.
+**Storage**: No persistent runtime conversation history or retrieval for later chat requests in this release. A conversation checkpointer may be specified separately in a future feature.
 
 **Testing**: Existing pytest, pytest-asyncio, HTTPX and coverage; controlled admin/model services, a gated two-chunk streaming test and real network streaming for timing/disconnect, plus an opt-in real model smoke test. `uv run --frozen` requires the existing lockfile to be updated when dependencies change.
 
-**Target Platform**: Existing Linux container or local development; one runtime process per enforcement boundary unless a shared rate limiter is introduced separately.
+**Target Platform**: Existing Linux container or local development; no runtime rate-limiting topology constraint.
 
 **Project Type**: Backend web service; only `muchabo-backend/` changes in implementation.
 
 **Performance Goals**: In a controlled model-service fixture, first text within 5 seconds in at least 9/10 requests; every response emits text before completion. Not an external model latency SLA.
 
-**Constraints**: `/public/**`; 20 admitted requests per source address per rolling minute; admin lookup overall deadline of 2 seconds; anonymous context; no caller-selected system prompt; safe errors; `.env` for local model settings; user-visible fallback for *all* lookup failures, including authorization failures. Require a model service that sends a terminal finish reason; missing or truncation reasons such as `length` cannot be reported as successful completion. Never log credentials or secrets.
+**Constraints**: `/public/**`; no runtime rate limiting in this release; admin lookup overall deadline of 2 seconds; anonymous context; no caller-selected system prompt; safe errors; `.env` for local model settings; user-visible fallback for *all* lookup failures, including authorization failures. Require a model service that sends a terminal finish reason; missing or truncation reasons such as `length` cannot be reported as successful completion. Never log credentials or secrets.
 
-**Scale/Scope**: Single configured model service, one requested chatbot per run, transient caller-supplied history. No tools, conversation persistence, frontend or admin endpoint implementation, model catalog management, or distributed operation in this slice. The in-process limiter is valid only with one worker and one replica; a verified shared enforcement mechanism is required for other topologies.
+**Scale/Scope**: Single configured model service, one requested chatbot per run, transient caller-supplied history. No tools, conversation persistence, frontend or admin endpoint implementation, model catalog management, rate limiter, or distributed enforcement in this slice.
 
 **External deployment choices**: Model address, model name and credentials are supplied by the operator. The admin endpoint does not yet exist: its documented consumer contract is a proposed integration boundary and requires admin-team coordination, not a claim of an available interface. Check the current admin OpenAPI specification and generated Python client before implementation as required by `muchabo-backend/README.md`; the current specification has no chatbot-configuration lookup. Use a temporary HTTPX adapter and controlled mock for the proposed boundary; failed live lookups use the default. Once the agreed endpoint is implemented and documented, regenerate the admin specification and client and replace the adapter with the generated operation in follow-up work. Do not edit generated code manually. Spec Kit's setup reports `002-minimal-agent-runtime` as its feature identifier; it is not the Git branch.
 
@@ -34,14 +34,14 @@ Add a model-only, anonymous AG-UI streaming endpoint to `muchabo-backend/`. For 
 
 | Principle | Initial gate and post-design review |
 | --- | --- |
-| I. Simplicity | PASS: use the project's selected agent framework and existing HTTP client; a small explicit fallback and limiter serve current requirements. No tracing, speculative tool engine, state store or frontend. |
+| I. Simplicity | PASS: use the project's selected agent framework and existing HTTP client; a small explicit fallback serves current requirements. No tracing, speculative tool engine, state store, rate limiter or frontend. |
 | II. Testing and Behavior | PASS for design: each scenario and important edge case maps to automated behavior checks below. Implementation is not yet tested; affected module checks must pass before commit/PR. |
 | III. Independent Modules | PASS: only runtime implementation changes; admin configuration is consumed via a documented public interface rather than Java internals. Admin service and frontend contract coordination are required. |
 | IV. Accessibility | PASS for this backend slice: fallback and errors are text, actionable and not color-dependent; no interactive UI is introduced. Frontend rendering remains separate work. |
 
-**Security**: Requests remain explicitly anonymous. Local operation uses the direct peer address and ignores forwarded-address headers by default, including at the server layer. A deployment may use a forwarded client address only when the immediate peer is an explicitly trusted proxy configured to sanitize those headers; prevent bypass of the trusted proxy. Trust Uvicorn's `request.client.host` only after verifying the server's trusted-proxy configuration. The trusted proxy list concerns inbound client addresses, not outbound `HTTP_PROXY` or `NO_PROXY` settings. The internal and external traffic paths in the target namespace are not yet confirmed; coordinate them with the infrastructure team before deployment, without assuming internal traffic bypasses a proxy. Use only operator-configured upstream addresses/credentials; prevent caller control of admin/model URLs. Return sanitized failures and no secrets, raw upstream bodies or stack traces; override or sanitize the SDK default that emits raw exceptions. Do not log credentials, secrets, raw upstream bodies or exception details. The explicitly requested fallback on access denial must be recorded as a security tradeoff: it does not grant access to the denied configuration and does not confirm chatbot existence or authorization. Frontend consumers must subscribe to and render the fallback custom event; the backend alone cannot render it.
+**Security**: Requests remain explicitly anonymous and this release does not rate-limit them. Protocol metadata such as `threadId` is caller-controlled and is not an identity or abuse-control boundary. Operators should assess abuse and model-cost exposure before public exposure and may provide external traffic controls. Use only operator-configured upstream addresses/credentials; prevent caller control of admin/model URLs. Return sanitized failures and no secrets, raw upstream bodies or stack traces; override or sanitize the SDK default that emits raw exceptions. Do not log credentials, secrets, raw upstream bodies or exception details. The explicitly requested fallback on access denial must be recorded as a security tradeoff: it does not grant access to the denied configuration and does not confirm chatbot existence or authorization. Frontend consumers must subscribe to and render the fallback custom event; the backend alone cannot render it.
 
-**Deployment gate**: Before exposing a deployment to callers, the deployment owner must verify the actual worker and replica counts and the client-address path. Approve only one worker and one replica with the in-process limiter, or a verified trusted shared gateway enforcing the same per-client rolling limit across all instances. Deployment configuration or a declaration by itself does not prove the running topology. If topology, gateway enforcement where required, proxy trust or bypass prevention cannot be verified, do not expose that deployment; local development does not require a production proxy. The runtime cannot independently establish the number of replicas, so the deployment owner must retain verification evidence and recheck after topology changes. Test the local deployment configuration and trusted/untrusted proxy behavior; verify actual namespace and gateway configuration separately when available.
+**Public exposure note**: The runtime does not provide rate limiting or other abuse/cost controls. Before exposing it publicly, the deployment owner should assess the risk and decide whether external protections such as gateway limits, authentication or quotas are required. This feature does not prescribe a specific external control or deployment topology.
 
 ### Acceptance-to-test mapping
 
@@ -49,7 +49,7 @@ Add a model-only, anonymous AG-UI streaming endpoint to `muchabo-backend/`. For 
 | --- | --- |
 | Story 1 scenarios 1–4; FR-001/002/004/006/007 | AG-UI request/response contract; usable admin configuration applied; ordered user/assistant context and final message reach the model; no stored history. For Story 1 scenario 1 and SC-001, pause a controlled model between two chunks; assert the client receives the first chunk before releasing the second, then assert completion. Also verify real socket streaming produces text before completion. |
 | Story 2 scenarios 1–4; FR-003/004/005 | UUID used in admin GET; admin-selected config used unchanged; separately simulate timeout, connection failure, non-2xx including 404/401/403, malformed JSON and invalid fields; each emits fallback first with fixed prompt/temperature and default model. No runtime version selection or tool execution. |
-| Story 3 scenarios 1–5; FR-008–011 | Invalid UUID/message/roles rejected without upstream model call; 20 admissions then 21st rejection, rolling expiry, concurrency, and real-server checks for untrusted proxy spoofing and explicitly trusted forwarding; local settings and secret redaction; failures before and after first text, including clean EOF without a finish reason and a terminal `length` reason, produce terminal error not success. |
+| Story 3 scenarios 1–4; FR-008–011 | Invalid UUID/message/roles rejected without upstream model call; local settings and secret redaction; failures before and after first text, including clean EOF without a finish reason and a terminal `length` reason, produce terminal error not success. |
 | Edge cases and FR-012 | Missing default service settings yield fallback indication then failure; empty history works, caller system roles rejected; disconnect cancels/closes upstream; independent runs do not recover state; documented extensions preserve field meanings. |
 | SC-001–005 | Ten controlled successful streams; gated two-chunk incremental-delivery test tied to Story 1 scenario 1; four fallback categories; full negative matrix including truncation; first-segment timing over ten runs; two-person acceptance review of notice and actionable errors. The reviewer exercise and real-service smoke tests supplement, not replace, automated tests. |
 
@@ -57,8 +57,8 @@ Run from `muchabo-backend/`: `uv run --frozen ruff format --check .`, `uv run --
 
 ### Scope and Simplicity Review
 
-- **Not built**: Tools/MCP, tracing, a conversation checkpointer or persistent chat history, frontend changes, admin management or endpoint, multi-worker rate-limit infrastructure, and provider management.
-- **Simplest maintainable approach**: One runtime endpoint, one thin admin client, request-scoped configuration and history, the existing settings mechanism, and an atomic in-process rolling limiter. Deploy one worker and one replica for this limit; do not silently offer weaker multi-instance enforcement.
+- **Not built**: Tools/MCP, tracing, a conversation checkpointer or persistent chat history, frontend changes, admin management or endpoint, rate limiting, and provider management.
+- **Simplest maintainable approach**: One runtime endpoint, one thin admin client, request-scoped configuration and history, and the existing settings mechanism. Defer traffic-control design to a separate feature.
 - **Added complexity**: See Complexity Tracking; each addition fulfills a current external interface or safety requirement.
 
 ## Project Structure
@@ -96,5 +96,4 @@ muchabo-backend/
 | --- | --- | --- |
 | Pydantic AI with the required model and AG-UI support | Project-selected agent framework and real streaming model/interface requirements. | Existing HTTPX alone does not provide the chosen agent and protocol integration. |
 | Temporary HTTPX admin lookup adapter with request-scoped default | Per-chatbot configuration and fallback on all lookup errors while the admin endpoint is unavailable; replace with the generated client after the agreed endpoint is documented. | Hardcoded-only behavior would not attempt the required lookup. |
-| Atomic rolling limiter and trusted-peer handling | Required anonymous per-source access limit and proxy safety. | Unrestricted or untrusted-header-based access violates the security requirement. |
 | Real-socket streaming tests | Prove actual incremental delivery and disconnect cleanup. | Buffered in-process tests cannot demonstrate network streaming. |
