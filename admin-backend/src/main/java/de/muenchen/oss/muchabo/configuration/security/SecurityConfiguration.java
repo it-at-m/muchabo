@@ -27,6 +27,9 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 @Import(RestClientAutoConfiguration.class)
 @Slf4j
 public class SecurityConfiguration {
+    private static final String READER_ROLE = "reader";
+    private static final String WRITER_ROLE = "writer";
+
     private final Optional<KeycloakPermissionsAuthoritiesConverter> keycloakPermissionsAuthoritiesConverter;
 
     @Bean
@@ -53,6 +56,17 @@ public class SecurityConfiguration {
                         // allow access to /actuator/metrics for Prometheus monitoring in OpenShift
                         PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/actuator/metrics"))
                         .permitAll())
+                .authorizeHttpRequests((requests) -> requests
+                        .requestMatchers(PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.HEAD, "/chatbots/{chatbotId}/configuration"))
+                        .hasAnyRole(READER_ROLE, WRITER_ROLE)
+                        .requestMatchers(PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.HEAD, "/chatbots/{chatbotId}/configurations/**"))
+                        .hasAnyRole(READER_ROLE, WRITER_ROLE)
+                        .requestMatchers(PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/chatbots/{chatbotId}/configuration"))
+                        .hasAnyRole(READER_ROLE, WRITER_ROLE)
+                        .requestMatchers(PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/chatbots/{chatbotId}/configurations/**"))
+                        .hasAnyRole(READER_ROLE, WRITER_ROLE)
+                        .requestMatchers(PathPatternRequestMatcher.withDefaults().matcher("/chatbots/{chatbotId}/configurations/**"))
+                        .hasRole(WRITER_ROLE))
                 .authorizeHttpRequests((requests) -> requests
                         .anyRequest()
                         .authenticated())

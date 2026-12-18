@@ -32,13 +32,13 @@
 
 **Alternatives considered**: Anonymous active lookup or blanket CSRF disabling violates the existing security context. Depending on exception-message exposure is unreliable and can leak internal detail.
 
-## Runtime coordination
+## Runtime compatibility
 
-**Decision**: Use `GET /chatbots/{chatbotId}/configuration` and include `model.modelName`, `prompt`, and `temperature`, compatible in shape with the *proposed* runtime lookup. The active view returns additional required identifiers and assignments. The admin endpoint's documented contract is authoritative for this feature; coordinate service credentials, generated client and adapter changes in follow-up work.
+**Decision**: Use `GET /chatbots/{chatbotId}/configuration` and include `model.modelName`, `prompt`, and `temperature`, compatible in shape with the *proposed* runtime lookup. The active view returns additional required identifiers and assignments. The admin endpoint's documented contract is authoritative for this feature. Runtime credentials, generated clients and adapters are outside this feature.
 
 **Rationale**: `specs/002-minimal-agent-runtime/contracts/admin-configuration.md` proposes this path and shape but explicitly says it was not yet agreed or implemented. The runtime requires a nonempty model name and finite temperature and falls back if the response is unusable; existing admin domain rules permit an empty model name.
 
-**Alternatives considered**: Changing the runtime, its public contract or client during this feature violates backend-only scope. Treating the proposal as an already deployed integration would be inaccurate.
+**Alternatives considered**: Changing the runtime, its public contract or client during this feature violates backend-only scope. Treating the proposal as an already deployed integration would be inaccurate; this feature does not require runtime agreement or integration.
 
 ## Testing and deployment
 
