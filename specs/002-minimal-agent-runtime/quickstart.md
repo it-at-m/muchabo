@@ -31,14 +31,14 @@ uv run --frozen ty check
 uv run --frozen pytest
 ```
 
-The tests must exercise successful and failing admin lookups, default notice ordering, configured model/prompt/temperature, history, rejected inputs, rolling rate-limit boundaries and concurrency, sanitized errors, cancellation, a controlled two-chunk stream that withholds the second chunk until the client has received the first, real loopback streaming, truncation handling and telemetry content/redaction/failure behavior as mapped in [plan.md](plan.md). A mock admin service returning the successful [proposed configuration representation](contracts/admin-configuration.md) verifies the non-fallback path. The real-provider smoke test below is separate; the module test suite must remain deterministic without model or Langfuse credentials. A separately provisioned pinned `@ag-ui/client` check must also verify that its custom-event subscriber receives the notice before text.
+The tests must exercise successful and failing admin lookups, default notice ordering, configured model/prompt/temperature, history, rejected inputs, sanitized errors, cancellation, a controlled two-chunk stream that withholds the second chunk until the client has received the first, real loopback streaming and truncation handling as mapped in [plan.md](plan.md). A mock admin service returning the successful [proposed configuration representation](contracts/admin-configuration.md) verifies the non-fallback path. The real-provider smoke test below is separate; the module test suite must remain deterministic without model credentials. A separately provisioned pinned `@ag-ui/client` check must also verify that its custom-event subscriber receives the notice before text.
 
 ## Live fallback and streaming smoke test
 
-Start one local worker in a terminal:
+Start the local backend in a terminal:
 
 ```sh
-uv run --frozen uvicorn muchabo.app:app --host 127.0.0.1 --port 8080 --workers 1
+uv run --frozen uvicorn muchabo.app:app --host 127.0.0.1 --port 8080
 ```
 
 In another terminal, send a request. The UUID is a chatbot UUID; it can be arbitrary for this intentional admin-unavailable test:
@@ -54,18 +54,8 @@ Expected: `RUN_STARTED`, a `CUSTOM` event named `configuration_fallback`, then o
 
 For successful admin lookup, use the controlled mock and temporary HTTPX adapter in the automated suite until the admin team implements and agrees the integration. The current admin OpenAPI specification has no chatbot-configuration lookup; check the specification and generated client before implementation as described in `muchabo-backend/README.md`. Once the agreed endpoint is available, regenerate the admin specification and Python client using the component READMEs, replace the temporary adapter with the generated operation in follow-up work, and verify that an existing chatbot UUID yields the returned model, prompt and temperature without a fallback event. The proposed path is not an existing endpoint; do not edit generated code manually.
 
-## Langfuse smoke test
+## Public exposure note
 
-Tracing is always attempted. To test it after implementation, obtain an approved Langfuse project; self-hosted deployments must be version 4.59.0 or newer. Add the following to the existing local `.env`, replacing placeholders without sharing the values:
+The runtime is anonymous and does not implement rate limiting. Callers can submit repeated requests, potentially consuming model capacity or incurring cost. Before public exposure, assess this risk with the deployment owner and decide whether external controls—such as gateway limits, authentication or quotas—are needed. `threadId` is caller-supplied protocol metadata and is not a trustworthy caller identity. A future rate-limiting feature should define identity and enforcement behavior separately.
 
-```dotenv
-LANGFUSE_BASE_URL=https://your-approved-langfuse.example
-LANGFUSE_PUBLIC_KEY=your-langfuse-public-key
-LANGFUSE_SECRET_KEY=your-langfuse-secret-key
-```
-
-Restart the runtime and repeat the sample request twice with the same `threadId` and distinct `runId` values, using synthetic data. After background export, inspect the project's Langfuse traces: both runs should appear in one session while the same Langfuse secret is configured; each run and model operation should be linked, the configuration source should be `default`, and timing, outcome, model, available usage, user/history/response content and approved decision/state summaries should be visible. System prompts and raw caller identifiers must not appear; configured secrets and recognizable credential patterns must be redacted. Unknown secrets in free text may escape detection. Rotate the Langfuse secret in a controlled environment and repeat: the new run should appear in a new session group. Tool calls are not produced by this release. A lack of a trace may indicate configuration or export failure; it must not change the chat result. Content-bearing traces may persist according to Langfuse retention, so review access and retention before enabling them. See [tracing.md](contracts/tracing.md) for privacy, failure and retention requirements.
-
-## Deployment boundary
-
-The in-process rolling rate limiter is valid only for one worker and one replica, and restarts reset it. Multi-worker, multi-replica or restart-continuous enforcement requires a trusted shared gateway or another shared mechanism before deployment. Configure only trusted proxy addresses, strip untrusted forwarding headers at the proxy, prevent direct bypass and verify the reported client address. No frontend display is delivered in this feature; consumers must render the fallback event and errors accessibly.
+No frontend display is delivered in this feature; consumers must render the fallback event and errors accessibly.
