@@ -34,10 +34,64 @@ openapi-generator-cli generate -c openapi-generator.json
 
 AG-UI is the chosen communication protocol with `muchabo-frontend/`.
 
+## Public chat runtime
+
+`POST /public/chatbots/{chatbot_id}/runs` accepts the supported text-only AG-UI request format
+without authentication. The chatbot UUID identifies the chatbot; callers cannot select its model,
+prompt, service URL, admin URL, or credentials. Only request-supplied user/assistant history is
+sent to the model. This release does not persist conversations, run tools, or provide a
+conversation checkpointer.
+
+Configure the OpenAI-compatible model service with operator-owned environment settings:
+
+```dotenv
+MUCHABO_MODEL_BASE_URL=https://your-model-service.example/v1
+MUCHABO_DEFAULT_MODEL=your-model-name
+MUCHABO_MODEL_API_KEY=your-secret-if-required
+MUCHABO_ADMIN_CONFIG_URL_TEMPLATE=http://127.0.0.1:8086/chatbots/{chatbot_id}/configuration
+```
+
+The model API key is optional for services that do not require one. The provider must return a
+terminal finish reason; a missing finish reason or `length` truncation is reported as a failed run.
+When admin lookup is unavailable or returns an invalid response, the runtime uses the fixed
+default prompt and temperature and emits a `configuration_fallback` custom event before text.
+Admin 401/403 responses use the same fallback; this does not expose or authorize the denied
+configuration. The event is not automatically displayed by AG-UI clients: consumers must
+subscribe to it and render its message, and display actionable `RUN_ERROR` messages accessibly.
+
+The admin backend already documents and implements `GET /chatbots/{chatbotId}/configuration`; the
+active response contains the consumed model, prompt, and temperature fields plus ignored tool
+metadata. That endpoint requires an authorized bearer token (`reader` or `writer`). This runtime
+does not configure admin credentials, so a deployment gateway must inject the service identity
+for active configuration selection; otherwise 401/403 intentionally trigger the visible fallback.
+The generated Python admin client is absent from this checkout. Generating and adopting it is
+follow-up work after runtime service authentication is agreed; the current runtime uses its small
+HTTPX adapter and never accesses admin Java classes or data directly.
+
+See [`../specs/002-minimal-agent-runtime/quickstart.md`](../specs/002-minimal-agent-runtime/quickstart.md)
+for local validation and the separately provisioned AG-UI client check.
+
+After starting the backend with a controlled model service, run the pinned official-client check
+from this directory:
+
+```sh
+cd test/ag_ui_client_check
+npm ci --ignore-scripts
+npm run check
+```
+
+The check expects admin fallback by default; set `MUCHABO_EXPECT_FALLBACK=0` for a successful
+admin lookup. To verify the client's `onRunErrorEvent` with a controlled provider failure, set
+`MUCHABO_EXPECT_RUN_ERROR=1` as described in the quickstart.
+
 ## Security
 
 Unauthenticated chat endpoints must reside under `/public/**`. Public access must retain an
-explicit anonymous context and input validation. The runtime does not implement rate limiting;
+explicit anonymous context and input validation. The runtime does not implement rate limiting or
+other abuse/model-cost controls. Before public exposure, the deployment owner must assess this
+risk and decide whether external controls are needed. Do not treat caller-supplied AG-UI IDs as
+identity or authorization, and never log or return credentials, raw upstream bodies, or provider
+exception details.
 
 ## Python Commands
 
