@@ -38,7 +38,6 @@ AG-UI is the chosen communication protocol with `muchabo-frontend/`.
 
 Unauthenticated chat endpoints must reside under `/public/**`. Public access must retain an
 explicit anonymous context and input validation. The runtime does not implement rate limiting;
-if needed.
 
 ## Python Commands
 
