@@ -1,0 +1,9 @@
+# Configuration Write Contract: Temperature Range Change
+
+**Status**: Proposed change to the existing administration configuration contract; this feature does not currently enforce the new range. This contract overrides only the temperature write rule in [the earlier configuration contract](../../20261209-090220-chatbot-config-view/contracts/admin-chatbot-configuration.md). Other fields, operations, read behavior and authorization remain unchanged.
+
+For configuration creation and full update, `temperature` is a required JSON number from **0 through 1.0 inclusive**, finite and representable as a double without nonzero underflow. Compare the original decimal number to 0 and 1 before converting to binary, so a value just outside the range cannot round onto an accepted boundary. Reject invalid values with `400 INVALID_INPUT`, an actionable temperature-specific message and no persisted changes. Exactly 0 and 1.0 are accepted.
+
+Existing finite out-of-range stored temperatures remain visible in list/detail/active reads, are not changed by activation or tool assignment operations, and are not automatically migrated or clamped. A full update of a legacy configuration must supply an in-range temperature; failure leaves the whole record unchanged. Existing non-finite stored-value handling remains unchanged.
+
+Publish the minimum and maximum on the **write request** schema only; do not narrow response schemas because legacy out-of-range values remain readable. This is a backward-incompatible tightening for existing writers. Coordinate backend, generated OpenAPI, frontend client and other affected consumers before rollout; document the new range and legacy behavior. Test POST and PUT boundaries, values just below 0 and above 1 (including values that binary rounding would place on a boundary), non-finite/underflow input, rollback, legacy reads, activation, tool operations and correction.

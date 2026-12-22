@@ -32,7 +32,7 @@ public record ChatbotConfigRequestDTO(UUID modelId, String prompt,
     public static JsonNode readTree(final String body) {
         try {
             return PRECISE_MAPPER.readTree(body);
-        } catch (JacksonException exception) {
+        } catch (JacksonException | NumberFormatException exception) {
             throw new ConfigurationException(ErrorCode.INVALID_INPUT, exception);
         }
     }
