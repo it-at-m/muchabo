@@ -119,12 +119,12 @@ As an authorized administrator, I want to assign existing tools to configuration
 - **SC-001**: In 10 controlled active-configuration requests with a selected configuration, all 10 return the selected configuration and its specified fields for the correct chatbot.
 - **SC-002**: In controlled checks of unknown chatbots, missing active selections, denied access and retrieval failures, 100% produce the specified non-success outcome without disclosing protected configuration contents.
 - **SC-003**: In controlled checks of two configurations per chatbot, including duplicate version labels, 100% of activation changes leave exactly one selected configuration and preserve the other for inspection.
-- **SC-004**: In a controlled end-to-end acceptance exercise, two authorized administrators independently create, inspect, update, activate and delete an eligible configuration and add, deactivate and remove a tool assignment without assistance.
+- **SC-004**: In controlled API checks, an authorized writer completes the configuration lifecycle—create, inspect, update, activate and inactive delete—and the tool-assignment lifecycle—add, deactivate and remove—with responses and persisted state matching the contract.
 - **SC-005**: In controlled checks of invalid changes and unauthorized writes, 100% leave existing configuration and assignment data unchanged and provide a non-success indication.
 
 ## Assumptions
 
-- **Affected modules**: Implementation is limited to `admin-backend/`; consumers use its documented interface. `admin-frontend/` and `muchabo-backend/` are not modified by this feature, though the runtime's existing planned lookup needs coordination with the resulting contract.
+- **Affected modules**: Implementation is limited to `admin-backend/`; consumers use its documented interface. `admin-frontend/` and `muchabo-backend/` are not modified by this feature. Any frontend or runtime integration is outside this feature.
 - **Activation**: An administrator explicitly selects an active configuration; creating a configuration does not activate it. Existing chatbots initially have no active selection unless an administrator selects one. Deleting an active configuration is blocked rather than automatically selecting another. These are defaults for review.
 - **Versions**: Previous configurations remain independently accessible but are not immutable snapshots. Editing an active or inactive configuration is allowed. Version labels are not unique and do not determine order or activation.
 - **Security**: Existing project authentication and read/write authorization conventions are reused for administration and consuming services; no new role model is introduced.

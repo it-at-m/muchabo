@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.boot.web.servlet.FilterRegistration;
@@ -35,6 +36,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class NfcRequestFilter extends OncePerRequestFilter {
 
     private static final Set<String> CONTENT_TYPES = new HashSet<>(Arrays.asList("text/plain", "application/json", "text/html"));
+    private static final Pattern CONFIG_COLLECTION = Pattern.compile("^/chatbots/[^/]+/configurations$");
+    private static final Pattern CONFIG_DETAIL = Pattern.compile("^/chatbots/[^/]+/configurations/[^/]+$");
 
     @Override
     protected void doFilterInternal(final HttpServletRequest request, @NonNull final HttpServletResponse response, @NonNull final FilterChain filterChain)
@@ -47,11 +50,16 @@ public class NfcRequestFilter extends OncePerRequestFilter {
         log.debug("ContentType for request with URI: \"{}\"", contentType);
         if (contentType != null && CONTENT_TYPES.stream().anyMatch(contentType::startsWith)) {
             log.debug("Processing request {}.", request.getRequestURI());
-            filterChain.doFilter(new NfcRequest(request), response);
+            filterChain.doFilter(new NfcRequest(request, !preserveConfigurationBody(request)), response);
         } else {
             log.debug("Skip processing of HTTP request since it's content type \"{}\" is not in whitelist.", contentType);
             filterChain.doFilter(request, response);
         }
     }
 
+    private boolean preserveConfigurationBody(final HttpServletRequest request) {
+        final String path = request.getServletPath();
+        return ("POST".equals(request.getMethod()) && CONFIG_COLLECTION.matcher(path).matches())
+                || ("PUT".equals(request.getMethod()) && CONFIG_DETAIL.matcher(path).matches());
+    }
 }

@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.mockito.Mockito;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 
@@ -22,15 +23,15 @@ public class TestSecurityConfiguration {
 
     private final SecurityProperties securityProperties;
 
-    private static final List<String> MOCKED_ROLES = List.of("reader", "writer");
+    private static final List<String> MOCKED_ROLES = List.of("reader", "writer", "unprivileged");
 
     @Bean
     public JwtDecoder mockedJwtDecoder() {
         JwtDecoder mockedJwtDecoder = Mockito.mock(JwtDecoder.class);
+        Mockito.when(mockedJwtDecoder.decode(Mockito.anyString())).thenThrow(new BadJwtException("Invalid test token"));
 
         MOCKED_ROLES.forEach(role -> {
-            Mockito.when(mockedJwtDecoder.decode(role))
-                    .thenReturn(jwtWithRole(role));
+            Mockito.doReturn(jwtWithRole(role)).when(mockedJwtDecoder).decode(role);
         });
 
         return mockedJwtDecoder;

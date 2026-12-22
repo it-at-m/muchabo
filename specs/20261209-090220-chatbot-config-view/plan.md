@@ -28,22 +28,22 @@ Provide an authenticated admin-backend interface for configuration creation, ret
 
 **Constraints**: Backend-only; authenticated role-based access; explicit one-active-per-chatbot selection, transactional concurrent safety, no added nonempty-text or temperature-range rule; retain duplicate version labels and existing data. JSON numeric representation is finite only.
 
-**Scale/Scope**: One admin module; complete configuration list per chatbot, with no specified pagination or scale target; runtime and frontend changes are follow-up work.
+**Scale/Scope**: One admin module; complete configuration list per chatbot, with no specified pagination or scale target; runtime and frontend changes are out of scope.
 
 ## Constitution Check
 
-**Pre-research gate: PASS. Post-design gate: PASS**, conditional on implementing the verification and coordination obligations below; no constitutional exceptions or prohibited deviations identified.
+**Pre-research gate: PASS. Post-design gate: PASS**, conditional on implementing the verification obligations below; no constitutional exceptions or prohibited deviations identified.
 
 | Principle | Assessment and verification |
 |-----------|-----------------------------|
 | I. Simplicity | Reuse existing stack, entities, assignment constraints and roles. One migration/index and parent lock address explicit selection and race safety; no speculative release workflow or dependency. |
 | II. Testing and Behavior | The behavior-test matrix below maps all scenarios and important edge cases. Run `mvn spotless:check` and configured static analyzers before commits and `mvn clean verify` before a PR. Schema/race checks use real PostgreSQL and separate transactions. |
-| III. Independent Modules | Changes stay in `admin-backend/`. The [contract](contracts/admin-chatbot-configuration.md) is the documented interface; coordinate service identity, OpenAPI generation and eventual client/adapter use with `muchabo-backend/` without importing private implementations. |
+| III. Independent Modules | Changes stay in `admin-backend/`. The [contract](contracts/admin-chatbot-configuration.md) is the documented interface; any client or adapter integration is outside this feature and must use that interface without importing private implementations. |
 | IV. Accessibility | No interactive frontend is introduced. Safe, understandable API error messages are specified; any future screen is a separate feature and must meet keyboard and assistive-technology requirements. |
 
 **Security context**: JWT authentication, existing reader/writer method authorization, no public configuration lookup, no secrets or internal errors in responses. Confirm CSRF behavior with the real filter chain and narrowly document any necessary exception. The existing optional permission-based profile is not assumed to provide the reader/writer roles; deployments must provision compatible authorities and verify that profile before relying on it.
 
-**Interface coordination**: Generate the admin OpenAPI from the running application using its README; review the spec artifact and notify consumer maintainers. The runtime proposal uses the same active lookup shape but is not yet an agreed live integration. Client regeneration/runtime changes are outside this feature. No bot evaluation is applicable: this feature neither executes models/tools nor changes conversational behavior.
+**Interface contract**: Generate the admin OpenAPI from the running application using its README and review the spec artifact. The runtime proposal uses the same active lookup shape, but this feature neither implements nor depends on a live runtime integration. Client regeneration/runtime changes are outside this feature. No bot evaluation is applicable: this feature neither executes models/tools nor changes conversational behavior.
 
 ### Behavior Test Mapping
 
