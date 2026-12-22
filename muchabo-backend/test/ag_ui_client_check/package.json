@@ -1,0 +1,11 @@
+{
+  "name": "muchabo-ag-ui-client-check",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node check.mjs"
+  },
+  "dependencies": {
+    "@ag-ui/client": "1.0.5"
+  }
+}

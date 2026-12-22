@@ -1,18 +1,18 @@
-# Proposed Admin Configuration Consumer Contract
+# Admin Configuration Consumer Contract
 
-**Status: proposed, not implemented or agreed by `admin-backend/`.** This document defines a minimal mockable boundary for the runtime. The admin team must agree the actual path, representation and service authentication before live integration; the consumer adapter may be adjusted without changing the public conversation contract. The runtime must not import admin Java classes or access its database.
+**Status: the admin operation is implemented and documented; runtime service authentication is not configured by this feature.** The current admin OpenAPI specification and `ChatbotConfigController` expose `GET /chatbots/{chatbotId}/configuration` and return the fields below. The operation requires a bearer token with a `reader` or `writer` role. This runtime has no admin-token setting: without a credential-injecting deployment gateway, the lookup will receive 401/403 and use fallback. The runtime must not import admin Java classes or access its database.
 
-The current admin OpenAPI specification has no chatbot-configuration lookup, so its generated Python client cannot provide this operation yet. Use a temporary HTTPX adapter against the proposed boundary and a controlled mock for this feature. Before changing code, check the admin OpenAPI specification and generated client as required by `muchabo-backend/README.md`. Once the admin team implements and documents the agreed endpoint, regenerate the specification and Python client using the documented workflows, then replace the temporary adapter with the generated operation in follow-up work. Never edit generated code manually. Until that integration is available, failed live lookups use the documented fallback.
+The operation is present in the admin OpenAPI specification, but `muchabo-backend/generated/admin-backend/` is absent from this checkout. This feature keeps a temporary HTTPX adapter because it does not define admin credentials; admin authentication and generated-client integration are follow-up work. Regenerate the Python client from the documented workflow after that integration is agreed. Never edit generated code manually. Until an authorized lookup is available, failed live lookups use the documented fallback.
 
 ## Lookup
 
-Make one REST GET per valid run to an operator-configured URL template containing the chatbot UUID. A proposed local template is:
+Make one REST GET per valid run to an operator-configured URL template containing the chatbot UUID. The active local operation is:
 
 ```text
 http://127.0.0.1:8086/chatbots/{chatbot_id}/configuration
 ```
 
-`chatbot_id` denotes the chatbot, not a configuration ID. The admin service alone decides which of its configurations to return. It is not required to sort by creation time or version. A possible successful JSON representation, based on the existing domain attributes but **not** an asserted current endpoint, is:
+`chatbot_id` denotes the chatbot, not a configuration ID. The admin service alone selects and returns its active configuration; the runtime does not sort by creation time or version. The documented `ChatbotConfigResponseDTO` has this representation (additional identity, timestamp, active and tool fields are ignored):
 
 ```json
 {
@@ -25,7 +25,7 @@ http://127.0.0.1:8086/chatbots/{chatbot_id}/configuration
 
 The required consumed fields are `model.modelName` (non-empty string), `prompt` (string, including an empty string if admin supplies one), and `temperature` (finite JSON number; booleans are not numbers). Extra configuration fields and tool assignments are ignored; they are neither executed nor exposed. The eventual admin team may agree a different public representation; update this contract and the adapter together.
 
-Use a bounded total lookup deadline of 2 seconds, finite connection/read timeouts, and a reused asynchronous client. Authenticate service-to-service only as agreed and supplied by the operator; callers never supply upstream credentials or URLs. Never log or return credentials, raw admin errors or response bodies.
+Use a bounded total lookup deadline of 2 seconds, finite connection/read timeouts, and a reused asynchronous client. The admin operation requires a bearer-token identity with `reader` or `writer`; callers never supply upstream credentials or URLs. This feature does not configure that token, so an external gateway must inject it for live admin selection. Never log or return credentials, raw admin errors or response bodies.
 
 ## Outcomes
 
