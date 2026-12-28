@@ -1,5 +1,6 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+
 from truststore import inject_into_ssl
 
 inject_into_ssl()  # Inject the system trust store into Python's SSL context so that requests to the admin API succeed with a valid certificate.
