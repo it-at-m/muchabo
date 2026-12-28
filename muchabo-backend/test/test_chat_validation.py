@@ -140,3 +140,41 @@ async def test_valid_default_protocol_fields_and_protocol_version_remain_accepte
 
     assert response.status_code == 200
     assert "RUN_FINISHED" in response.text
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        b'{"n":' + b"1" * 4301 + b"}",
+        b"[" * 20000 + b"0" + b"]" * 20000,
+    ],
+    ids=["integer-digit-limit", "json-nesting-limit"],
+)
+async def test_json_decoder_limits_return_validation_error_without_upstream_calls(
+    body: bytes,
+    runtime_client,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = {"admin": 0, "model": 0}
+
+    async def lookup(*args, **kwargs):
+        calls["admin"] += 1
+        raise AssertionError("invalid JSON must not reach admin")
+
+    def build_agent(*args, **kwargs):
+        calls["model"] += 1
+        raise AssertionError("invalid JSON must not reach model")
+
+    monkeypatch.setattr(admin_config, "lookup_configuration", lookup)
+    monkeypatch.setattr(chat_runtime, "build_agent", build_agent)
+
+    response = await runtime_client.post(
+        "/public/chatbots/123e4567-e89b-12d3-a456-426614174000/runs",
+        content=body,
+        headers={"content-type": "application/json"},
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Request body must contain valid JSON."
+    assert body.decode() not in response.text
+    assert calls == {"admin": 0, "model": 0}

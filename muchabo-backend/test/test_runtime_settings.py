@@ -1,9 +1,22 @@
+import pytest
 from pydantic import SecretStr
 
 from muchabo.settings import Settings
 
 
-def test_runtime_settings_load_operator_values_from_env(tmp_path) -> None:
+def test_runtime_settings_load_operator_values_from_env(
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for name in (
+        "MUCHABO_MODEL_BASE_URL",
+        "MUCHABO_DEFAULT_MODEL",
+        "MUCHABO_MODEL_API_KEY",
+        "MUCHABO_ADMIN_CONFIG_URL_TEMPLATE",
+    ):
+        monkeypatch.setenv(name, "environment-override")
+        monkeypatch.delenv(name, raising=False)
+
     secret = "test-only-provider-secret"
     env_file = tmp_path / ".env"
     env_file.write_text(
