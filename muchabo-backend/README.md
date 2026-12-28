@@ -170,8 +170,8 @@ npm run check
 ```
 
 The check expects admin fallback by default; set `MUCHABO_EXPECT_FALLBACK=0` for a successful
-admin lookup. To verify the client's `onRunErrorEvent` with a controlled provider failure, set
-`MUCHABO_EXPECT_RUN_ERROR=1` as described in the quickstart.
+admin lookup. To verify the client's `onRunErrorEvent` when the controlled provider fails all
+requests, run `npm run check:run-error` as described in the quickstart.
 
 ## Security
 
