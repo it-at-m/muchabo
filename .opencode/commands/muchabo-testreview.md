@@ -90,7 +90,7 @@ Do not weaken meaningful assertions or remove tests merely to make the suite pas
 Where relevant, evaluate:
 
 ### Frontend
-- React component behavior and user interactions
+- Vue component behavior and user interactions
 - Loading, empty and error states
 - State management
 - Streaming and interrupted responses
