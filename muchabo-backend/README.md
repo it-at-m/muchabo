@@ -123,12 +123,12 @@ npm run check:run-error
 Use a controlled model service for these checks to avoid sending conversation data to an external
 provider or incurring model costs.
 
-## Public chat runtime
+## Public Chat Runtime
 
 `POST /public/chatbots/{chatbot_id}/runs` accepts the supported text-only AG-UI request format
 without authentication. The chatbot UUID identifies the chatbot; callers cannot select its model,
-prompt, service URL, admin URL, or credentials. Only request-supplied user/assistant history is
-sent to the model. This release does not persist conversations, run tools, or provide a
+prompt, service URL, admin URL, or credentials. Only user and assistant history included in the
+request is sent to the model. This release does not persist conversations, run tools, or provide a
 conversation checkpointer.
 
 Configure the OpenAI-compatible model service with operator-owned environment settings:
@@ -137,31 +137,28 @@ Configure the OpenAI-compatible model service with operator-owned environment se
 MUCHABO_MODEL_BASE_URL=https://your-model-service.example/v1
 MUCHABO_DEFAULT_MODEL=your-model-name
 MUCHABO_MODEL_API_KEY=your-secret-if-required
-MUCHABO_ADMIN_CONFIG_URL_TEMPLATE=http://127.0.0.1:8086/chatbots/{chatbot_id}/configuration
+MUCHABO_ADMIN_BASE_URL=http://127.0.0.1:8086
 ```
 
 The model API key is optional for services that do not require one. The provider must return a
 terminal finish reason; a missing finish reason or `length` truncation is reported as a failed run.
-When admin lookup is unavailable or returns an invalid response, the runtime uses the fixed
+When an admin lookup is unavailable or returns an invalid response, the runtime uses the fixed
 default prompt and temperature and emits a `configuration_fallback` custom event before text.
 Admin 401/403 responses use the same fallback; this does not expose or authorize the denied
-configuration. The event is not automatically displayed by AG-UI clients: consumers must
+configuration. AG-UI clients do not automatically display this custom event: consumers must
 subscribe to it and render its message, and display actionable `RUN_ERROR` messages accessibly.
 
-The admin backend already documents and implements `GET /chatbots/{chatbotId}/configuration`; the
-active response contains the consumed model, prompt, and temperature fields plus ignored tool
-metadata. That endpoint requires an authorized bearer token (`reader` or `writer`). This runtime
-does not configure admin credentials, so a deployment gateway must inject the service identity
-for active configuration selection; otherwise 401/403 intentionally trigger the visible fallback.
-The generated Python admin client is absent from this checkout. Generating and adopting it is
-follow-up work after runtime service authentication is agreed; the current runtime uses its small
-HTTPX adapter and never accesses admin Java classes or data directly.
+The admin backend documents and implements `GET /chatbots/{chatbotId}/configuration`. The runtime
+configures only the admin service base URL; the generated Python client supplies the operation path
+and validates its response. Tool metadata is ignored. The operation requires an authorized bearer
+token (`reader` or `writer`). The runtime does not configure admin credentials, so a deployment
+gateway must inject the service identity for active configuration selection; otherwise 401/403
+intentionally trigger the visible fallback.
 
-See [`../specs/002-minimal-agent-runtime/quickstart.md`](../specs/002-minimal-agent-runtime/quickstart.md)
-for local validation and the separately provisioned AG-UI client check.
+### AG-UI Client Compatibility Check
 
-After starting the backend with a controlled model service, run the pinned official-client check
-from this directory:
+The isolated `test/ag_ui_client_check/` package pins the official `@ag-ui/client` to `1.0.5`.
+Start the backend with a controlled model service, then run from this directory:
 
 ```sh
 cd test/ag_ui_client_check
@@ -169,9 +166,17 @@ npm ci --ignore-scripts
 npm run check
 ```
 
-The check expects admin fallback by default; set `MUCHABO_EXPECT_FALLBACK=0` for a successful
-admin lookup. To verify the client's `onRunErrorEvent` when the controlled provider fails all
-requests, run `npm run check:run-error` as described in the quickstart.
+The check covers protocol defaults, multi-turn history, the fallback event before text, successful
+completion, HTTP 422 validation, and disconnect during streaming. It expects admin fallback by
+default; set `MUCHABO_EXPECT_FALLBACK=0` when testing a usable admin response. To check the
+client's `onRunErrorEvent`, configure the controlled provider to fail all requests and run:
+
+```sh
+npm run check:run-error
+```
+
+Use a controlled model service for these checks to avoid sending conversation data to an external
+provider or incurring model costs.
 
 ## Security
 
