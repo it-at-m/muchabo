@@ -1,4 +1,5 @@
 import pytest
+from admin_backend_client.models import ChatbotConfigResponseDTO, ModelDTO
 
 from muchabo import admin_config, chat_runtime
 
@@ -114,11 +115,11 @@ async def test_valid_default_protocol_fields_and_protocol_version_remain_accepte
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     async def lookup(*args, **kwargs):
-        return {
-            "model": {"modelName": "valid-model"},
-            "prompt": "valid instructions",
-            "temperature": 0.2,
-        }
+        return ChatbotConfigResponseDTO(
+            model=ModelDTO(model_name="valid-model"),
+            prompt="valid instructions",
+            temperature=0.2,
+        )
 
     async def stream(messages, info):
         yield "accepted"

@@ -2,6 +2,7 @@ import json
 from collections.abc import AsyncIterator
 
 import pytest
+from admin_backend_client.models import ChatbotConfigResponseDTO, ModelDTO
 from pydantic_ai import Agent
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models.function import AgentInfo, FunctionModel
@@ -32,42 +33,60 @@ def _events(response_text: str) -> list[dict[str, object]]:
     "invalid_admin_configuration",
     [
         None,
-        {},
-        {"model": {"modelName": ""}, "prompt": "x", "temperature": 0.2},
-        {"model": {"modelName": "m"}, "prompt": 7, "temperature": 0.2},
-        {"model": {"modelName": "m"}, "prompt": "x", "temperature": True},
-        {"model": {"modelName": "m"}, "prompt": "x", "temperature": float("inf")},
-        {"model": {"modelName": "m"}, "prompt": "x", "temperature": float("nan")},
-        {"model": {"modelName": "m"}, "prompt": "x", "temperature": 10**10000},
+        ChatbotConfigResponseDTO(),
+        ChatbotConfigResponseDTO(model=ModelDTO(model_name=""), prompt="x", temperature=0.2),
+        ChatbotConfigResponseDTO(model=ModelDTO(model_name="m"), prompt=None, temperature=0.2),
+        ChatbotConfigResponseDTO(model=ModelDTO(model_name="m"), prompt="x", temperature=None),
+        ChatbotConfigResponseDTO(model=ModelDTO(model_name="m"), prompt="x", temperature=float("inf")),
+        ChatbotConfigResponseDTO(model=ModelDTO(model_name="m"), prompt="x", temperature=float("nan")),
+        ChatbotConfigResponseDTO(model=ModelDTO(model_name="m"), prompt="x", temperature=10**10000),
     ],
 )
 def test_invalid_admin_values_use_the_shared_default(
-    invalid_admin_configuration: object,
+    invalid_admin_configuration: ChatbotConfigResponseDTO | None,
 ) -> None:
     configuration = effective_configuration(invalid_admin_configuration, "deployed-default")
 
     assert configuration.source == "default"
-    assert configuration.model_name == "deployed-default"
-    assert configuration.prompt == DEFAULT_PROMPT
-    assert configuration.temperature == 0.2
+    assert configuration.configuration.model is not None
+    assert configuration.configuration.model.model_name == "deployed-default"
+    assert configuration.configuration.prompt == DEFAULT_PROMPT
+    assert configuration.configuration.temperature == 0.2
 
 
 def test_valid_admin_configuration_accepts_an_empty_prompt() -> None:
     configuration = effective_configuration(
-        {
-            "model": {"modelName": "admin-model"},
-            "prompt": "",
-            "temperature": 0.5,
-            "tools": [{"name": "ignored"}],
-            "version": "ignored",
-        },
+        ChatbotConfigResponseDTO.from_dict(
+            {
+                "model": {"modelName": "admin-model"},
+                "prompt": "",
+                "temperature": 0.5,
+                "tools": [{"name": "ignored"}],
+                "version": "ignored",
+            }
+        ),
         "deployed-default",
     )
 
     assert configuration.source == "admin"
-    assert configuration.model_name == "admin-model"
-    assert configuration.prompt == ""
-    assert configuration.temperature == 0.5
+    assert configuration.configuration.model is not None
+    assert configuration.configuration.model.model_name == "admin-model"
+    assert configuration.configuration.prompt == ""
+    assert configuration.configuration.temperature == 0.5
+
+
+def test_admin_integer_temperature_is_normalized_in_the_generated_configuration() -> None:
+    configuration = effective_configuration(
+        ChatbotConfigResponseDTO(
+            model=ModelDTO(model_name="admin-model"),
+            prompt="Admin prompt",
+            temperature=1,
+        ),
+        "deployed-default",
+    )
+
+    assert configuration.configuration.temperature == 1.0
+    assert isinstance(configuration.configuration.temperature, float)
 
 
 async def test_fallback_notice_precedes_text_and_uses_fixed_settings(
@@ -118,11 +137,11 @@ async def test_usable_admin_configuration_has_no_fallback_notice(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     async def lookup(*args, **kwargs):
-        return {
-            "model": {"modelName": "admin-model"},
-            "prompt": "Admin prompt",
-            "temperature": 0.3,
-        }
+        return ChatbotConfigResponseDTO(
+            model=ModelDTO(model_name="admin-model"),
+            prompt="Admin prompt",
+            temperature=0.3,
+        )
 
     async def stream(messages: list[ModelMessage], info: AgentInfo) -> AsyncIterator[str]:
         yield "admin response"

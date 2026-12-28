@@ -12,14 +12,15 @@ These steps validate the implemented feature. Run commands from `muchabo-backend
    MUCHABO_MODEL_BASE_URL=https://your-model-service.example/v1
    MUCHABO_DEFAULT_MODEL=your-model-name
    MUCHABO_MODEL_API_KEY=your-secret-if-required
-   MUCHABO_ADMIN_CONFIG_URL_TEMPLATE=http://127.0.0.1:9/chatbots/{chatbot_id}/configuration
+   MUCHABO_ADMIN_BASE_URL=http://127.0.0.1:9
    ```
 
-   The default prompt and temperature are built in. `MUCHABO_ADMIN_CONFIG_URL_TEMPLATE` targets
-   the existing active-configuration endpoint. That endpoint requires a bearer token with a
-   `reader` or `writer` role; this feature has no admin-token setting, so a deployment gateway must
-   inject the service identity for live selection. Admin failure, including 401/403, selects the
-   shared fallback. Never paste a real `.env` or credential into logs or the repository.
+   The default prompt and temperature are built in. `MUCHABO_ADMIN_BASE_URL` is the admin API
+   origin; the generated client calls the existing active-configuration endpoint. It requires a
+   bearer token with a `reader` or `writer` role; this feature has no admin-token setting, so a
+   deployment gateway must inject the service identity for live selection. Admin failures,
+   including 401/403, select the shared fallback. Never paste a real `.env` or credential into logs
+   or the repository.
 4. Install exactly the locked environment:
 
    ```sh

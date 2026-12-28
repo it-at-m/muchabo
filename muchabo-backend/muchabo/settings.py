@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     model_base_url: str | None = None
     default_model: str | None = None
     model_api_key: SecretStr | None = None
-    admin_config_url_template: str | None = None
+    admin_base_url: str | None = None
 
 
 settings = Settings()

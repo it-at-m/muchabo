@@ -23,7 +23,9 @@ GENERIC_RUN_ERROR = "The response could not be generated. Please try again."
 
 # TODO: consider moving provider init and chat model init into ModelRegistry and build on startup to catch errors early
 def build_agent(configuration: EffectiveAgentConfiguration, runtime_settings: Settings) -> Agent[None, str]:
-    if not configuration.model_name or not runtime_settings.model_base_url:
+    model = configuration.configuration.model
+    model_name = model.model_name if model is not None else None
+    if not model_name or not runtime_settings.model_base_url:
         return Agent()
 
     api_key = runtime_settings.model_api_key.get_secret_value() if runtime_settings.model_api_key is not None else "not-needed"
@@ -33,7 +35,7 @@ def build_agent(configuration: EffectiveAgentConfiguration, runtime_settings: Se
     )
     profile: OpenAIModelProfile = {"openai_chat_streaming_requires_finish_reason": True}
     model = OpenAIChatModel(
-        configuration.model_name,
+        model_name,
         provider=provider,
         profile=profile,
     )
@@ -45,6 +47,11 @@ def streaming_response(
     configuration: EffectiveAgentConfiguration,
     agent: Agent[None, str],
 ) -> Response:
+    effective_configuration = configuration.configuration
+    prompt = effective_configuration.prompt
+    temperature = effective_configuration.temperature
+    assert prompt is not None
+    assert temperature is not None
     adapter = AGUIAdapter(
         agent=agent,
         run_input=chat_input.run_input,
@@ -63,8 +70,8 @@ def streaming_response(
         try:
             async with agent:
                 events = adapter.run_stream(
-                    instructions=configuration.prompt,  # admin backend provided instrictuons for bot
-                    model_settings={"temperature": configuration.temperature},
+                    instructions=prompt,
+                    model_settings={"temperature": float(temperature)},
                     toolsets=[],
                     on_complete=on_complete,
                 )

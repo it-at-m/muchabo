@@ -5,6 +5,7 @@ description = "FastAPI backend for muchabo"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "admin_backend_client",
     "fastapi==0.162.0",
     "httpx==0.28.1",
     "pydantic-ai-slim[ag-ui,openai]==2.78.0",
@@ -12,6 +13,9 @@ dependencies = [
     "truststore==0.10.5",
     "uvicorn[standard]==0.54.0",
 ]
+
+[tool.uv.sources]
+admin_backend_client = { path = "generated/admin-backend", editable = true }
 
 [dependency-groups]
 dev = [
@@ -32,3 +36,6 @@ pythonpath = ["."]
 testpaths = ["test"]
 asyncio_mode = "auto"
 addopts = ["--cov=muchabo", "--cov-report=term-missing"]
+
+[tool.ty.environment]
+extra-paths = ["generated/admin-backend"]
