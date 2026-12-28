@@ -39,14 +39,14 @@ async def test_configured_openai_compatible_provider_streams_to_ag_ui(
         stream = "".join(
             [
                 'data: {"id":"chatcmpl-test","object":"chat.completion.chunk",'
-                '"created":1,"model":"selected-model","choices":[{"index":0,'
-                '"delta":{"role":"assistant","content":"provider "},"finish_reason":null}]}\n\n',
+                + '"created":1,"model":"selected-model","choices":[{"index":0,'
+                + '"delta":{"role":"assistant","content":"provider "},"finish_reason":null}]}\n\n',
                 'data: {"id":"chatcmpl-test","object":"chat.completion.chunk",'
-                '"created":1,"model":"selected-model","choices":[{"index":0,'
-                '"delta":{"content":"stream"},"finish_reason":null}]}\n\n',
+                + '"created":1,"model":"selected-model","choices":[{"index":0,'
+                + '"delta":{"content":"stream"},"finish_reason":null}]}\n\n',
                 'data: {"id":"chatcmpl-test","object":"chat.completion.chunk",'
-                '"created":1,"model":"selected-model","choices":[{"index":0,'
-                '"delta":{},"finish_reason":"stop"}]}\n\n',
+                + '"created":1,"model":"selected-model","choices":[{"index":0,'
+                + '"delta":{},"finish_reason":"stop"}]}\n\n',
                 "data: [DONE]\n\n",
             ]
         )
