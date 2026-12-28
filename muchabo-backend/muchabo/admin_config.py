@@ -13,7 +13,7 @@ async def lookup_configuration(client: httpx.AsyncClient, chatbot_id: UUID, runt
 
     try:
         url = template.format(chatbot_id=chatbot_id)
-    except KeyError, IndexError, ValueError:
+    except KeyError, IndexError, ValueError, AttributeError:
         return None
 
     try:
@@ -22,7 +22,7 @@ async def lookup_configuration(client: httpx.AsyncClient, chatbot_id: UUID, runt
                 url,
                 timeout=httpx.Timeout(1.5, connect=0.5),
             )
-    except httpx.HTTPError, TimeoutError, ValueError:
+    except httpx.HTTPError, httpx.InvalidURL, TimeoutError, ValueError:
         return None
 
     if not 200 <= response.status_code < 300:

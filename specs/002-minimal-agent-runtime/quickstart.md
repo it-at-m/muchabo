@@ -52,10 +52,11 @@ npm run check
 The check uses `HttpAgent` to verify `protocolVersion`, empty default fields, multi-turn history,
 fallback subscription before text, successful completion, HTTP 422 validation, and client
 disconnect after the first text event. To exercise a backend `RUN_ERROR` with the official
-`onRunErrorEvent` subscriber, configure the controlled provider to fail and run:
+`onRunErrorEvent` subscriber, configure the controlled provider to fail all requests and run the
+isolated error check, which skips the preceding success, validation, and disconnect checks:
 
 ```sh
-MUCHABO_EXPECT_RUN_ERROR=1 npm run check
+npm run check:run-error
 ```
 
 By default, the check expects an admin lookup failure and the visible fallback. Set
@@ -88,6 +89,11 @@ The controlled mock and temporary HTTPX adapter exercise successful lookup behav
 
 ## Public exposure note
 
-The runtime is anonymous and does not implement rate limiting. Callers can submit repeated requests, potentially consuming model capacity or incurring cost. Before public exposure, assess this risk with the deployment owner and decide whether external controls—such as gateway limits, authentication or quotas—are needed. `threadId` is caller-supplied protocol metadata and is not a trustworthy caller identity. A future rate-limiting feature should define identity and enforcement behavior separately.
+The runtime is anonymous and does not implement rate limiting. This feature does not implement an
+authentication flow; the public endpoint must not be exposed to the public until an authentication
+flow is implemented. Before public exposure, the deployment owner must also assess abuse and
+model-cost risks and decide whether external controls such as quotas are needed. `threadId` is
+caller-supplied protocol metadata and is not a trustworthy caller identity. A future rate-limiting
+feature should define identity and enforcement behavior separately.
 
 No frontend display is delivered in this feature; consumers must render the fallback event and errors accessibly.

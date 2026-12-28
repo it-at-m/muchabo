@@ -25,7 +25,7 @@ def parse_chat_input(chatbot_id: str, body: bytes) -> ChatInput:
 
     try:
         payload = json.loads(body)
-    except (json.JSONDecodeError, UnicodeDecodeError) as error:
+    except (ValueError, RecursionError) as error:
         raise ChatInputError("Request body must contain valid JSON.") from error
 
     if not isinstance(payload, dict):

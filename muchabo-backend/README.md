@@ -81,17 +81,18 @@ npm run check
 ```
 
 The check expects admin fallback by default; set `MUCHABO_EXPECT_FALLBACK=0` for a successful
-admin lookup. To verify the client's `onRunErrorEvent` with a controlled provider failure, set
-`MUCHABO_EXPECT_RUN_ERROR=1` as described in the quickstart.
+admin lookup. To verify the client's `onRunErrorEvent` when the controlled provider fails all
+requests, run `npm run check:run-error` as described in the quickstart.
 
 ## Security
 
 Unauthenticated chat endpoints must reside under `/public/**`. Public access must retain an
-explicit anonymous context and input validation. The runtime does not implement rate limiting or
-other abuse/model-cost controls. Before public exposure, the deployment owner must assess this
-risk and decide whether external controls are needed. Do not treat caller-supplied AG-UI IDs as
-identity or authorization, and never log or return credentials, raw upstream bodies, or provider
-exception details.
+explicit anonymous context and input validation. The runtime does not implement authentication,
+rate limiting, or other abuse/model-cost controls. Do not expose the endpoint to the public until
+an authentication flow is implemented. Before public exposure, the deployment owner must also
+assess abuse and model-cost risks and decide whether other external controls are needed. Do not
+treat caller-supplied AG-UI IDs as identity or authorization, and never log or return credentials,
+raw upstream bodies, or provider exception details.
 
 ## Python Commands
 

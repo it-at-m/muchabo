@@ -127,16 +127,18 @@ if (process.env.MUCHABO_EXPECT_RUN_ERROR === "1") {
     content: "Trigger the controlled provider failure for this run.",
   });
   let receivedRunError = false;
+  let runErrorMessage;
   await failingAgent.runAgent({}, {
     onRunErrorEvent: ({ event }) => {
       receivedRunError = true;
-      assert.equal(
-        event.message,
-        "The response could not be generated. Please try again.",
-      );
+      runErrorMessage = event.message;
     },
   });
   assert.ok(receivedRunError, "client should dispatch onRunErrorEvent");
+  assert.equal(
+    runErrorMessage,
+    "The response could not be generated. Please try again.",
+  );
 }
 
 console.log("AG-UI HttpAgent interoperability checks passed.");

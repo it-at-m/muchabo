@@ -157,7 +157,9 @@ async def test_cancellation_is_propagated_without_fallback_work() -> None:
     "template",
     [
         "not a URL/{chatbot_id}",
+        "https://admin.example:bad/{chatbot_id}",
         "https://admin.example/chatbots/{missing}/configuration",
+        "https://admin.example/chatbots/{chatbot_id.missing}/configuration",
     ],
 )
 async def test_invalid_operator_url_template_falls_back(template: str) -> None:
