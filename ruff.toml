@@ -40,6 +40,11 @@ fixable = ["ALL"]
 unfixable = []
 dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
 
+[lint.per-file-ignores]
+# muchabo/app.py is the entrypoint and must call truststore.inject_into_ssl()
+# before importing modules that may create SSL contexts at import time.
+"muchabo-backend/muchabo/app.py" = ["E402"]
+
 [format]
 quote-style = "double"
 indent-style = "space"
