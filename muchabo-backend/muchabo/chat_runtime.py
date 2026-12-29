@@ -51,7 +51,6 @@ def streaming_response(
     prompt = effective_configuration.prompt
     temperature = effective_configuration.temperature
     assert prompt is not None
-    assert temperature is not None
     adapter = AGUIAdapter(
         agent=agent,
         run_input=chat_input.run_input,
@@ -71,7 +70,7 @@ def streaming_response(
             async with agent:
                 events = adapter.run_stream(
                     instructions=prompt,
-                    model_settings={"temperature": float(temperature)},
+                    model_settings={"temperature": float(temperature)} if temperature is not None else {},
                     toolsets=[],
                     on_complete=on_complete,
                 )
