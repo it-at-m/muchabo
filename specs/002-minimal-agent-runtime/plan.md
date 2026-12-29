@@ -26,9 +26,9 @@ Add a model-only, anonymous AG-UI streaming endpoint to `muchabo-backend/`. For 
 
 **Constraints**: `/public/**`; no runtime rate limiting in this release; admin lookup overall deadline of 2 seconds; anonymous context; no caller-selected system prompt; safe errors; `.env` for local model settings; user-visible fallback for *all* lookup failures, including authorization failures. Require a model service that sends a terminal finish reason; missing or truncation reasons such as `length` cannot be reported as successful completion. Never log credentials or secrets.
 
-**Scale/Scope**: Single configured model service, one requested chatbot per run, transient caller-supplied history. No tools, conversation persistence, frontend or admin endpoint implementation, model catalog management, rate limiter, or distributed enforcement in this slice.
+**Scale/Scope**: Single configured model service, one requested chatbot per run, transient caller-supplied history. No tools, conversation persistence, frontend or admin API changes, model catalog management, rate limiter, or distributed enforcement in this slice.
 
-**External deployment choices**: Model address, model name and credentials are supplied by the operator. The admin endpoint does not yet exist: its documented consumer contract is a proposed integration boundary and requires admin-team coordination, not a claim of an available interface. Check the current admin OpenAPI specification and generated Python client before implementation as required by `muchabo-backend/README.md`; the current specification has no chatbot-configuration lookup. Use a temporary HTTPX adapter and controlled mock for the proposed boundary; failed live lookups use the default. Once the agreed endpoint is implemented and documented, regenerate the admin specification and client and replace the adapter with the generated operation in follow-up work. Do not edit generated code manually. Spec Kit's setup reports `002-minimal-agent-runtime` as its feature identifier; it is not the Git branch.
+**External deployment choices**: Model address, model name and credentials are supplied by the operator. The admin OpenAPI specification and `ChatbotConfigController` include `GET /chatbots/{chatbotId}/configuration`, returning the model, prompt, temperature and extra tool metadata. This operation requires a bearer token with a `reader` or `writer` role. The runtime intentionally has no admin-token setting in this slice; it uses an operator-controlled URL template and temporary HTTPX adapter, and 401/403 selects the shared fallback. A deployment gateway may inject the required service identity; otherwise successful live admin selection requires separately scoped authentication work. The generated Python admin client is absent from this checkout, and regeneration/replacement is deferred until runtime service authentication is agreed. Do not edit generated code manually. Spec Kit's setup reports `002-minimal-agent-runtime` as its feature identifier; it is not the Git branch.
 
 ## Constitution Check
 
@@ -57,7 +57,7 @@ Run from `muchabo-backend/`: `uv run --frozen ruff format --check .`, `uv run --
 
 ### Scope and Simplicity Review
 
-- **Not built**: Tools/MCP, tracing, a conversation checkpointer or persistent chat history, frontend changes, admin management or endpoint, rate limiting, and provider management.
+- **Not built**: Tools/MCP, tracing, a conversation checkpointer or persistent chat history, frontend changes, admin management/API changes, rate limiting, and provider management.
 - **Simplest maintainable approach**: One runtime endpoint, one thin admin client, request-scoped configuration and history, and the existing settings mechanism. Defer traffic-control design to a separate feature.
 - **Added complexity**: See Complexity Tracking; each addition fulfills a current external interface or safety requirement.
 
@@ -95,5 +95,5 @@ muchabo-backend/
 | Added Complexity | Why Needed | Simpler Alternative Rejected Because |
 | --- | --- | --- |
 | Pydantic AI with the required model and AG-UI support | Project-selected agent framework and real streaming model/interface requirements. | Existing HTTPX alone does not provide the chosen agent and protocol integration. |
-| Temporary HTTPX admin lookup adapter with request-scoped default | Per-chatbot configuration and fallback on all lookup errors while the admin endpoint is unavailable; replace with the generated client after the agreed endpoint is documented. | Hardcoded-only behavior would not attempt the required lookup. |
+| Temporary HTTPX admin lookup adapter with request-scoped default | Per-chatbot configuration and fallback on all lookup errors. The existing admin operation requires a bearer role; this feature has no admin-token setting, and the generated client is absent, so client adoption waits for separately agreed runtime service authentication. | Hardcoded-only behavior would not attempt the required lookup; adding admin credentials would expand this feature's settings and security scope. |
 | Real-socket streaming tests | Prove actual incremental delivery and disconnect cleanup. | Buffered in-process tests cannot demonstrate network streaming. |
