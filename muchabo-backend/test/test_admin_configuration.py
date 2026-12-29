@@ -102,6 +102,19 @@ async def test_invalid_admin_values_are_a_lookup_failure(payload: dict[str, obje
     assert result is None
 
 
+async def test_generated_client_type_error_for_malformed_tool_assignments_is_a_lookup_failure() -> None:
+    payload = {
+        "model": {"modelName": "admin-model"},
+        "prompt": "Admin prompt",
+        "temperature": 0.3,
+        "tools": 7,
+    }
+    async with _admin_api(httpx.MockTransport(lambda request: httpx.Response(200, json=payload))) as client:
+        result = await lookup_configuration(client, CHATBOT_ID)
+
+    assert result is None
+
+
 async def test_missing_base_url_does_not_call_admin() -> None:
     assert await lookup_configuration(None, CHATBOT_ID) is None
 

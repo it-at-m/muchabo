@@ -21,7 +21,8 @@ These steps validate the implemented feature. Run commands from `muchabo-backend
    deployment gateway must inject the service identity for live selection. Admin failures,
    including 401/403, select the shared fallback. Never paste a real `.env` or credential into logs
    or the repository.
-4. Generate the Python admin client as described in `muchabo-backend/README.md`, then install exactly the locked environment:
+4. Generate the Python admin client as described in `muchabo-backend/README.md`, then install
+   exactly the locked environment:
 
    ```sh
    uv sync --frozen

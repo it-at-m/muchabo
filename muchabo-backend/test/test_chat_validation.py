@@ -110,6 +110,33 @@ async def test_unsupported_or_malformed_inputs_are_rejected_without_upstream_cal
     assert calls == {"admin": 0, "model": 0}
 
 
+@pytest.mark.parametrize("path", ["/public/chatbots/runs", "/public/chatbots//runs"])
+async def test_missing_chatbot_uuid_returns_actionable_422_without_upstream_calls(
+    path: str,
+    runtime_client,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = {"admin": 0, "model": 0}
+
+    async def lookup(*args, **kwargs):
+        calls["admin"] += 1
+        raise AssertionError("missing chatbot UUID must not reach admin")
+
+    def build_agent(*args, **kwargs):
+        calls["model"] += 1
+        raise AssertionError("missing chatbot UUID must not reach model")
+
+    monkeypatch.setattr(admin_config, "lookup_configuration", lookup)
+    monkeypatch.setattr(chat_runtime, "build_agent", build_agent)
+
+    response = await runtime_client.post(path, json=_valid_body())
+
+    assert response.status_code == 422
+    assert "chatbot_id" in response.json()["detail"]
+    assert "UUID" in response.json()["detail"]
+    assert calls == {"admin": 0, "model": 0}
+
+
 async def test_valid_default_protocol_fields_and_protocol_version_remain_accepted(
     runtime_client,
     monkeypatch: pytest.MonkeyPatch,

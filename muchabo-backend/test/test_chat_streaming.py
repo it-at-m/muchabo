@@ -130,8 +130,8 @@ async def test_loopback_streams_incrementally_ten_times_and_cancels_disconnect(
 
             first_text_times: list[float] = []
             for index in range(10):
+                started_at = time.monotonic()
                 async with client.stream("POST", url, json=_body("quick stream", f"quick-{index}")) as response:
-                    started_at = time.monotonic()
                     assert response.status_code == 200
                     lines = response.aiter_lines()
                     first = await _next_content(lines)

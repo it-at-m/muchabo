@@ -76,6 +76,9 @@ prompt, service URL, admin URL, or credentials. Only user and assistant history 
 request is sent to the model. This release does not persist conversations, run tools, or provide a
 conversation checkpointer.
 
+Missing or malformed chatbot UUIDs and invalid request bodies receive an actionable HTTP 422 before
+the runtime contacts the admin or model service.
+
 Configure the OpenAI-compatible model service with operator-owned environment settings:
 
 ```dotenv

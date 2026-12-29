@@ -36,6 +36,16 @@ async def lifespan(application: FastAPI) -> AsyncGenerator[None, None]:
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
 
 
+@app.post("/public/chatbots/runs")
+@app.post("/public/chatbots//runs")
+async def public_chatbot_run_missing_id(request: Request) -> Response:
+    request.state.auth_context = "anonymous"
+    raise HTTPException(
+        status_code=422,
+        detail="chatbot_id is required; include a valid UUID in the public chat URL.",
+    )
+
+
 @app.post("/public/chatbots/{chatbot_id}/runs")
 async def public_chatbot_run(chatbot_id: str, request: Request) -> Response:
     request.state.auth_context = "anonymous"

@@ -1,7 +1,12 @@
+import asyncio
 import json
 from collections.abc import AsyncIterator
 
+import httpx
 import pytest
+from admin_backend_client.api import ChatbotConfigControllerApi
+from admin_backend_client.api_client import ApiClient
+from admin_backend_client.configuration import Configuration
 from admin_backend_client.models import ChatbotConfigResponseDTO, ModelDTO
 from pydantic_ai import Agent
 from pydantic_ai.messages import ModelMessage
@@ -27,6 +32,12 @@ def _body() -> dict[str, object]:
 
 def _events(response_text: str) -> list[dict[str, object]]:
     return [json.loads(line.removeprefix("data: ")) for line in response_text.splitlines() if line.startswith("data: ")]
+
+
+def _admin_api(handler: httpx.AsyncBaseTransport) -> tuple[ApiClient, ChatbotConfigControllerApi]:
+    client = ApiClient(Configuration(host="https://admin.example"))
+    client.rest_client.pool_manager = httpx.AsyncClient(transport=handler)
+    return client, ChatbotConfigControllerApi(client)
 
 
 @pytest.mark.parametrize(
@@ -184,3 +195,70 @@ async def test_missing_default_model_is_signaled_then_fails_safely(
     assert events[1]["name"] == "configuration_fallback"
     assert events[-1]["type"] == "RUN_ERROR"
     assert "model" not in response.text.lower()
+
+
+@pytest.mark.parametrize(
+    "failure",
+    ["unavailable", "timeout", "404", "401", "403", "malformed-json", "invalid-fields", "malformed-tools"],
+)
+async def test_generated_admin_lookup_failures_fall_back_before_text(
+    failure: str,
+    runtime_client,
+    application,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    secret = "admin-internal-error-must-not-leak"
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        if failure == "unavailable":
+            raise httpx.ConnectError(secret, request=request)
+        if failure == "timeout":
+            await asyncio.sleep(3)
+            return httpx.Response(200, json={})
+        if failure in {"404", "401", "403"}:
+            return httpx.Response(int(failure), json={"message": secret})
+        if failure == "malformed-json":
+            return httpx.Response(200, content=b"not-json", headers={"content-type": "application/json"})
+        if failure == "invalid-fields":
+            return httpx.Response(
+                200,
+                json={"model": {"modelName": ""}, "prompt": "invalid", "temperature": 0.2},
+            )
+        return httpx.Response(
+            200,
+            json={
+                "model": {"modelName": "admin-model"},
+                "prompt": "Admin prompt",
+                "temperature": 0.3,
+                "tools": 7,
+            },
+        )
+
+    api_client, admin_api = _admin_api(httpx.MockTransport(handler))
+    application.state.admin_config_api = admin_api
+    application.state.settings = Settings(_env_file=None, default_model="deployed-default")
+
+    async def stream(messages: list[ModelMessage], info: AgentInfo) -> AsyncIterator[str]:
+        yield "fallback response"
+
+    monkeypatch.setattr(
+        chat_runtime,
+        "build_agent",
+        lambda configuration, settings: Agent(FunctionModel(stream_function=stream)),
+    )
+
+    try:
+        response = await runtime_client.post(
+            "/public/chatbots/123e4567-e89b-12d3-a456-426614174000/runs",
+            json=_body(),
+        )
+    finally:
+        await api_client.close()
+
+    events = _events(response.text)
+    fallback_index = next(index for index, event in enumerate(events) if event.get("name") == "configuration_fallback")
+    text_index = next(index for index, event in enumerate(events) if event["type"] == "TEXT_MESSAGE_CONTENT")
+    assert fallback_index < text_index
+    assert events[fallback_index]["value"] == {"message": "The default agent configuration is being used."}
+    assert events[-1]["type"] == "RUN_FINISHED"
+    assert secret not in response.text
