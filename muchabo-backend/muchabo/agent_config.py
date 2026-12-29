@@ -25,7 +25,9 @@ def effective_configuration(admin_configuration: object, default_model: str | No
             try:
                 normalized_temperature = float(temperature)
             except OverflowError:
-                pass
+                # Treat unrepresentable numeric input as invalid admin config;
+                # keep normalized_temperature as None so we fall back to defaults.
+                normalized_temperature = None
         if (
             isinstance(model_name, str)
             and bool(model_name.strip())
