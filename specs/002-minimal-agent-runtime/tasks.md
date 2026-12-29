@@ -146,5 +146,5 @@ Earlier tasks describe the original temporary admin adapter; the generated-clien
 
 ## Phase 7: Convergence
 
-- [ ] T041 Add a real-socket regression that disconnects mid-stream, sends a subsequent request for the same thread without prior messages, and verifies the partial conversation is not resumed per FR-007 and T009 (partial)
-- [ ] T042 Reconcile the README and quickstart public-exposure guidance with the anonymous runtime and operator-selected external controls; keep authentication implementation in its separately scoped future feature per FR-010 and plan: public exposure (unrequested)
+- [X] T041 Add a real-socket regression that disconnects mid-stream, sends a subsequent request for the same thread without prior messages, and verifies the partial conversation is not resumed per FR-007 and T009 (partial). **Verified:** the follow-up uses the same thread ID and only its newly supplied message reaches the model; neither partial text nor the disconnected prompt is resumed.
+- [X] T042 Reconcile the README and quickstart public-exposure guidance with the anonymous runtime and operator-selected external controls; keep authentication implementation in its separately scoped future feature per FR-010 and plan: public exposure (unrequested). **Verified:** both documents now call for an operator risk assessment and external controls as appropriate without making authentication an implementation requirement of this feature.

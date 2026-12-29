@@ -184,10 +184,10 @@ provider or incurring model costs.
 ## Security
 
 The public chat endpoint is anonymous and the runtime does not implement authentication, rate
-limiting, or other abuse/model-cost controls. Do not expose it to the public until an
-authentication flow is implemented. Before public exposure, assess abuse and model-cost risks and
-decide whether external controls are needed. Caller-supplied AG-UI IDs are not identity or
-authorization.
+limiting, or other abuse/model-cost controls. Before public exposure, operators should assess
+abuse and model-cost risks and decide which external controls the deployment requires. Any future
+authentication flow belongs to a separately scoped feature or deployment layer; this runtime
+remains anonymous. Caller-supplied AG-UI IDs are not identity or authorization.
 
 ## Container Deployment
 

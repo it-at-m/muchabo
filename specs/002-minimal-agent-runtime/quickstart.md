@@ -91,11 +91,11 @@ The controlled mock and generated Python client exercise successful lookup behav
 
 ## Public exposure note
 
-The runtime is anonymous and does not implement rate limiting. This feature does not implement an
-authentication flow; the public endpoint must not be exposed to the public until an authentication
-flow is implemented. Before public exposure, the deployment owner must also assess abuse and
-model-cost risks and decide whether external controls such as quotas are needed. `threadId` is
-caller-supplied protocol metadata and is not a trustworthy caller identity. A future rate-limiting
-feature should define identity and enforcement behavior separately.
+The runtime is anonymous and does not implement authentication, rate limiting or other abuse and
+model-cost controls. Before public exposure, the deployment owner should assess those risks and
+decide which external controls are needed. Authentication belongs to a separately scoped future
+feature or deployment layer; this runtime remains anonymous. `threadId` is caller-supplied protocol
+metadata and is not a trustworthy caller identity. A future rate-limiting feature should define
+identity and enforcement behavior separately.
 
 No frontend display is delivered in this feature; consumers must render the fallback event and errors accessibly.
