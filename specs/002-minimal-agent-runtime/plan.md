@@ -12,7 +12,7 @@ Add a model-only, anonymous AG-UI streaming endpoint to `muchabo-backend/`. For 
 
 **Language/Version**: Python 3.14.4 (`muchabo-backend/.python-version`; project requires Python >=3.14).
 
-**Primary Dependencies**: Existing FastAPI, HTTPX, Pydantic Settings and Uvicorn; add `pydantic-ai-slim[openai,ag-ui]==2.78.0` and lock compatible transitive dependencies during implementation. Verify adapter and Python 3.14 compatibility in the actual environment. No tool dependencies for this slice.
+**Primary Dependencies**: FastAPI, HTTPX, Pydantic Settings, Uvicorn, the generated Python admin client, and `pydantic-ai-slim[openai,ag-ui]==2.78.0` with locked compatible transitive dependencies. Verify adapter and Python 3.14 compatibility in the actual environment. No tool dependencies for this slice.
 
 **Storage**: No persistent runtime conversation history or retrieval for later chat requests in this release. A conversation checkpointer may be specified separately in a future feature.
 
@@ -28,7 +28,7 @@ Add a model-only, anonymous AG-UI streaming endpoint to `muchabo-backend/`. For 
 
 **Scale/Scope**: Single configured model service, one requested chatbot per run, transient caller-supplied history. No tools, conversation persistence, frontend or admin API changes, model catalog management, rate limiter, or distributed enforcement in this slice.
 
-**External deployment choices**: Model address, model name and credentials are supplied by the operator. The admin OpenAPI specification and `ChatbotConfigController` include `GET /chatbots/{chatbotId}/configuration`, returning the model, prompt, temperature and extra tool metadata. This operation requires a bearer token with a `reader` or `writer` role. The runtime intentionally has no admin-token setting in this slice; it uses an operator-controlled URL template and temporary HTTPX adapter, and 401/403 selects the shared fallback. A deployment gateway may inject the required service identity; otherwise successful live admin selection requires separately scoped authentication work. The generated Python admin client is absent from this checkout, and regeneration/replacement is deferred until runtime service authentication is agreed. Do not edit generated code manually. Spec Kit's setup reports `002-minimal-agent-runtime` as its feature identifier; it is not the Git branch.
+**External deployment choices**: Model address, model name and credentials are supplied by the operator. The admin OpenAPI specification and `ChatbotConfigController` include `GET /chatbots/{chatbotId}/configuration`, returning the model, prompt, temperature and extra tool metadata. This operation requires a bearer token with a `reader` or `writer` role. The runtime uses the generated Python admin client with an operator-controlled base URL and has no admin-token setting; 401/403 selects the shared fallback. A deployment gateway may inject the required service identity; otherwise successful live admin selection requires separately scoped authentication work. Generate the client from the admin OpenAPI specification as described in `muchabo-backend/README.md`; do not edit generated code manually. Spec Kit's setup reports `002-minimal-agent-runtime` as its feature identifier; it is not the Git branch.
 
 ## Constitution Check
 
@@ -95,5 +95,5 @@ muchabo-backend/
 | Added Complexity | Why Needed | Simpler Alternative Rejected Because |
 | --- | --- | --- |
 | Pydantic AI with the required model and AG-UI support | Project-selected agent framework and real streaming model/interface requirements. | Existing HTTPX alone does not provide the chosen agent and protocol integration. |
-| Temporary HTTPX admin lookup adapter with request-scoped default | Per-chatbot configuration and fallback on all lookup errors. The existing admin operation requires a bearer role; this feature has no admin-token setting, and the generated client is absent, so client adoption waits for separately agreed runtime service authentication. | Hardcoded-only behavior would not attempt the required lookup; adding admin credentials would expand this feature's settings and security scope. |
+| Generated Python admin client with request-scoped default | Consume the documented admin operation without coupling to private Java implementation; retain fallback on lookup failures. The endpoint requires a bearer role, but this feature has no admin-token setting. | Hardcoded-only behavior would not attempt the required lookup; adding admin credentials would expand this feature's settings and security scope. |
 | Real-socket streaming tests | Prove actual incremental delivery and disconnect cleanup. | Buffered in-process tests cannot demonstrate network streaming. |

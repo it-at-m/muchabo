@@ -133,3 +133,14 @@ description: "Tasks for the minimal agent runtime"
 2. Add US2's real lookup adapter and visible shared fallback, test success and each failure mode independently.
 3. Add US3's request validation and sanitized incomplete-stream handling. Assess abuse and model-cost risk before public exposure; rate limiting is deferred.
 4. Finish full module checks, official-client interoperability, two-reviewer acceptance and the separately provisioned live smoke test; explicitly report unavailable external checks rather than claiming they passed.
+
+## Phase 6: Convergence
+
+Earlier tasks describe the original temporary admin adapter; the generated-client integration now supersedes those implementation details without changing the required runtime behavior.
+
+- [ ] T035 CRITICAL Add an actionable response and automated behavior test for a missing chatbot UUID in `muchabo-backend/muchabo/app.py` and `muchabo-backend/test/test_chat_validation.py`, asserting no admin or model call per Constitution II and US3/AC1 (partial)
+- [ ] T036 CRITICAL Handle malformed admin responses that raise generated-client parsing errors, including non-list `tools`, in `muchabo-backend/muchabo/admin_config.py`; test that fallback is announced before text without exposing details and cancellation still propagates per FR-005 and US2/AC2 (contradicts)
+- [ ] T037 Exercise each admin failure category end to end in `muchabo-backend/test/test_configuration_fallback.py`, including unavailable service, timeout, 404, 401/403, malformed JSON and unusable fields, asserting the fixed default and notice before generated text per T016 and SC-002 (partial)
+- [ ] T038 Verify `specs/002-minimal-agent-runtime/quickstart.md` and related feature documentation accurately describe the generated admin client, local generation, base URL and authentication limits, correcting remaining inconsistencies per T027 and T033 (partial)
+- [ ] T039 Run the separately provisioned pinned AG-UI client success, validation, disconnect and run-error checks against a controlled backend and record the results without credentials; report provisioning blockers if unavailable per T030 (partial)
+- [ ] T040 Review and document the intentional generated admin client integration against the admin OpenAPI contract, module boundary, reproducible generation and fallback requirements; retain it unless review identifies a concrete incompatibility per plan: admin adapter (unrequested)

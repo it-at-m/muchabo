@@ -21,7 +21,7 @@ These steps validate the implemented feature. Run commands from `muchabo-backend
    deployment gateway must inject the service identity for live selection. Admin failures,
    including 401/403, select the shared fallback. Never paste a real `.env` or credential into logs
    or the repository.
-4. Install exactly the locked environment:
+4. Generate the Python admin client as described in `muchabo-backend/README.md`, then install exactly the locked environment:
 
    ```sh
    uv sync --frozen
@@ -86,7 +86,7 @@ curl -N -X POST 'http://127.0.0.1:8080/public/chatbots/123e4567-e89b-12d3-a456-4
 
 Expected: `RUN_STARTED`, a `CUSTOM` event named `configuration_fallback`, then one or more assistant text deltas and `RUN_FINISHED`. A client must display the custom event; raw `curl` only shows the wire event. If the configured model is unavailable, expect the fallback event followed by sanitized `RUN_ERROR`, not `RUN_FINISHED`. No credential or raw upstream error should appear. The complete contract is in [chat-runtime.md](contracts/chat-runtime.md).
 
-The controlled mock and temporary HTTPX adapter exercise successful lookup behavior without an admin credential. The admin API already exposes the active-configuration endpoint in its OpenAPI spec; its generated Python client is absent from this checkout. The production endpoint requires a bearer token with a `reader` or `writer` role, which this feature does not configure. Once deployment service authentication is agreed, regenerate the Python client using the component README and replace the temporary adapter in follow-up work. Do not edit generated code manually.
+The controlled mock and generated Python client exercise successful lookup behavior without an admin credential. The admin API exposes the active-configuration endpoint in its OpenAPI specification. The production endpoint requires a bearer token with a `reader` or `writer` role, which this feature does not configure; a deployment gateway must inject the service identity for live selection. Generate the client using the component README; do not edit generated code manually.
 
 ## Public exposure note
 
