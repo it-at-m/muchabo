@@ -56,18 +56,22 @@ async def test_loopback_streams_incrementally_ten_times_and_cancels_disconnect(
     gate_started = threading.Event()
     disconnect_started = threading.Event()
     upstream_cancelled = threading.Event()
+    model_messages: dict[str, list[ModelMessage]] = {}
 
     async def lookup(*args, **kwargs):
         return None
 
     async def stream(messages: list[ModelMessage], info: AgentInfo) -> AsyncIterator[str]:
-        current = next(
-            part.content
-            for message in reversed(messages)
-            if hasattr(message, "parts")
-            for part in reversed(message.parts)
-            if isinstance(part, UserPromptPart)
+        current = str(
+            next(
+                part.content
+                for message in reversed(messages)
+                if hasattr(message, "parts")
+                for part in reversed(message.parts)
+                if isinstance(part, UserPromptPart)
+            )
         )
+        model_messages[current] = messages
         if current == "gated stream":
             yield "first"
             gate_started.set()
@@ -130,8 +134,8 @@ async def test_loopback_streams_incrementally_ten_times_and_cancels_disconnect(
 
             first_text_times: list[float] = []
             for index in range(10):
+                started_at = time.monotonic()
                 async with client.stream("POST", url, json=_body("quick stream", f"quick-{index}")) as response:
-                    started_at = time.monotonic()
                     assert response.status_code == 200
                     lines = response.aiter_lines()
                     first = await _next_content(lines)
@@ -148,6 +152,16 @@ async def test_loopback_streams_incrementally_ten_times_and_cancels_disconnect(
 
             assert await asyncio.to_thread(disconnect_started.wait, 5)
             assert await asyncio.to_thread(upstream_cancelled.wait, 5)
+
+            async with client.stream("POST", url, json=_body("after disconnect", "after-disconnect")) as response:
+                assert response.status_code == 200
+                events = await _drain_events(response.aiter_lines())
+                assert any(event.get("type") == "RUN_FINISHED" for event in events)
+
+            resumed_messages = str(model_messages["after disconnect"])
+            assert "after disconnect" in resumed_messages
+            assert "disconnect stream" not in resumed_messages
+            assert "first" not in resumed_messages
     finally:
         release_gate.set()
         release_disconnect.set()

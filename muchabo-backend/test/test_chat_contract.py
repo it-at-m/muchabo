@@ -2,6 +2,7 @@ import json
 from collections.abc import AsyncIterator
 
 import pytest
+from admin_backend_client.models import ChatbotConfigResponseDTO, ModelDTO
 from pydantic_ai import Agent
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models.function import AgentInfo, FunctionModel
@@ -75,11 +76,11 @@ async def test_valid_request_streams_ag_ui_contract_and_metadata(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     async def lookup(*args, **kwargs):
-        return {
-            "model": {"modelName": "admin-model"},
-            "prompt": "Keep replies short.",
-            "temperature": 0.4,
-        }
+        return ChatbotConfigResponseDTO(
+            model=ModelDTO(model_name="admin-model"),
+            prompt="Keep replies short.",
+            temperature=0.4,
+        )
 
     async def stream(messages: list[ModelMessage], info: AgentInfo) -> AsyncIterator[str]:
         yield "Hello"

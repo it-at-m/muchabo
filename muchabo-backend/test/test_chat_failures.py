@@ -3,6 +3,7 @@ import logging
 
 import httpx2
 import pytest
+from admin_backend_client.models import ChatbotConfigResponseDTO, ModelDTO
 
 from muchabo import admin_config, chat_runtime
 from muchabo.settings import Settings
@@ -96,11 +97,11 @@ async def test_provider_failures_are_terminal_and_sanitized(
     )
 
     async def lookup(*args, **kwargs):
-        return {
-            "model": {"modelName": "failure-model"},
-            "prompt": "Failure test instructions",
-            "temperature": 0.1,
-        }
+        return ChatbotConfigResponseDTO(
+            model=ModelDTO(model_name="failure-model"),
+            prompt="Failure test instructions",
+            temperature=0.1,
+        )
 
     monkeypatch.setattr(admin_config, "lookup_configuration", lookup)
     application.state.settings = Settings(

@@ -4,7 +4,7 @@ This is the planned `muchabo-backend/` interface. The frontend is not implemente
 
 ## Request
 
-`POST /public/chatbots/{chatbot_id}/runs` where `chatbot_id` is a UUID for a chatbot, not a configuration. No authentication is required; the server records an explicit anonymous context. JSON body is an AG-UI `RunAgentInput`:
+`POST /public/chatbots/{chatbot_id}/runs` where `chatbot_id` is a required UUID for a chatbot, not a configuration. If the path segment is omitted or empty, return an actionable HTTP 422. No authentication is required; the server records an explicit anonymous context. JSON body is an AG-UI `RunAgentInput`:
 
 ```json
 {

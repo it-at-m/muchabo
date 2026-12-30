@@ -2,6 +2,7 @@ import json
 from collections.abc import AsyncIterator
 
 import pytest
+from admin_backend_client.models import ChatbotConfigResponseDTO, ModelDTO
 from pydantic_ai import Agent
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models.function import AgentInfo, FunctionModel
@@ -33,12 +34,12 @@ async def test_selected_configuration_and_ordered_history_are_request_scoped(
     observed: list[tuple[list[ModelMessage], AgentInfo]] = []
 
     async def lookup(*args, **kwargs):
-        return {
-            "model": {"modelName": "selected-model"},
-            "prompt": "Selected system instructions",
-            "temperature": 0.65,
-            "tools": [{"name": "must-not-run"}],
-        }
+        return ChatbotConfigResponseDTO(
+            model=ModelDTO(model_name="selected-model"),
+            prompt="Selected system instructions",
+            temperature=0.65,
+            tools=[],
+        )
 
     async def stream(messages: list[ModelMessage], info: AgentInfo) -> AsyncIterator[str]:
         observed.append((messages, info))
@@ -78,11 +79,11 @@ async def test_empty_history_and_repeated_runs_do_not_reuse_messages(
     requests: list[list[ModelMessage]] = []
 
     async def lookup(*args, **kwargs):
-        return {
-            "model": {"modelName": "selected-model"},
-            "prompt": "Configured instructions",
-            "temperature": 0.2,
-        }
+        return ChatbotConfigResponseDTO(
+            model=ModelDTO(model_name="selected-model"),
+            prompt="Configured instructions",
+            temperature=0.2,
+        )
 
     async def stream(messages: list[ModelMessage], info: AgentInfo) -> AsyncIterator[str]:
         requests.append(messages)

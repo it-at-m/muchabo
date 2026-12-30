@@ -2,6 +2,7 @@ import json
 
 import httpx2
 import pytest
+from admin_backend_client.models import ChatbotConfigResponseDTO, ModelDTO
 
 from muchabo import admin_config, chat_runtime
 from muchabo.settings import Settings
@@ -104,9 +105,9 @@ async def test_configured_openai_compatible_provider_streams_to_ag_ui(
     assert headers["authorization"] == "Bearer controlled-test-key"
 
 
-def _admin_configuration() -> dict[str, object]:
-    return {
-        "model": {"modelName": "selected-model"},
-        "prompt": "Provider instructions",
-        "temperature": 0.65,
-    }
+def _admin_configuration() -> ChatbotConfigResponseDTO:
+    return ChatbotConfigResponseDTO(
+        model=ModelDTO(model_name="selected-model"),
+        prompt="Provider instructions",
+        temperature=0.65,
+    )

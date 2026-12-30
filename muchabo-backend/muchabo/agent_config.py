@@ -2,24 +2,26 @@ import math
 from dataclasses import dataclass
 from typing import Literal
 
+from admin_backend_client.models import ChatbotConfigResponseDTO, ModelDTO
+
 DEFAULT_PROMPT = "You are a helpful assistant. Answer clearly and concisely. If you do not know, say so."
 DEFAULT_TEMPERATURE = 0.2
 
 
 @dataclass(frozen=True, slots=True)
 class EffectiveAgentConfiguration:
-    model_name: str | None
-    prompt: str
-    temperature: float
+    configuration: ChatbotConfigResponseDTO
     source: Literal["admin", "default"]
 
 
-def effective_configuration(admin_configuration: object, default_model: str | None) -> EffectiveAgentConfiguration:
-    if isinstance(admin_configuration, dict):
-        model = admin_configuration.get("model")
-        model_name = model.get("modelName") if isinstance(model, dict) else None
-        prompt = admin_configuration.get("prompt")
-        temperature = admin_configuration.get("temperature")
+def effective_configuration(
+    admin_configuration: ChatbotConfigResponseDTO | None,
+    default_model: str | None,
+) -> EffectiveAgentConfiguration:
+    if admin_configuration is not None:
+        model_name = admin_configuration.model.model_name if admin_configuration.model is not None else None
+        prompt = admin_configuration.prompt
+        temperature = admin_configuration.temperature
         normalized_temperature: float | None = None
         if isinstance(temperature, (int, float)) and not isinstance(temperature, bool):
             try:
@@ -36,9 +38,7 @@ def effective_configuration(admin_configuration: object, default_model: str | No
             and math.isfinite(normalized_temperature)
         ):
             return EffectiveAgentConfiguration(
-                model_name=model_name,
-                prompt=prompt,
-                temperature=normalized_temperature,
+                configuration=admin_configuration.model_copy(update={"temperature": normalized_temperature}),
                 source="admin",
             )
 
@@ -46,8 +46,10 @@ def effective_configuration(admin_configuration: object, default_model: str | No
     if configured_default is not None and not configured_default.strip():
         configured_default = None
     return EffectiveAgentConfiguration(
-        model_name=configured_default,
-        prompt=DEFAULT_PROMPT,
-        temperature=DEFAULT_TEMPERATURE,
+        configuration=ChatbotConfigResponseDTO(
+            model=ModelDTO(model_name=configured_default) if configured_default is not None else None,
+            prompt=DEFAULT_PROMPT,
+            temperature=DEFAULT_TEMPERATURE,
+        ),
         source="default",
     )

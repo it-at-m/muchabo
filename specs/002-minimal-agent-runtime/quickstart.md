@@ -12,15 +12,17 @@ These steps validate the implemented feature. Run commands from `muchabo-backend
    MUCHABO_MODEL_BASE_URL=https://your-model-service.example/v1
    MUCHABO_DEFAULT_MODEL=your-model-name
    MUCHABO_MODEL_API_KEY=your-secret-if-required
-   MUCHABO_ADMIN_CONFIG_URL_TEMPLATE=http://127.0.0.1:9/chatbots/{chatbot_id}/configuration
+   MUCHABO_ADMIN_BASE_URL=http://127.0.0.1:9
    ```
 
-   The default prompt and temperature are built in. `MUCHABO_ADMIN_CONFIG_URL_TEMPLATE` targets
-   the existing active-configuration endpoint. That endpoint requires a bearer token with a
-   `reader` or `writer` role; this feature has no admin-token setting, so a deployment gateway must
-   inject the service identity for live selection. Admin failure, including 401/403, selects the
-   shared fallback. Never paste a real `.env` or credential into logs or the repository.
-4. Install exactly the locked environment:
+   The default prompt and temperature are built in. `MUCHABO_ADMIN_BASE_URL` is the admin API
+   origin; the generated client calls the existing active-configuration endpoint. It requires a
+   bearer token with a `reader` or `writer` role; this feature has no admin-token setting, so a
+   deployment gateway must inject the service identity for live selection. Admin failures,
+   including 401/403, select the shared fallback. Never paste a real `.env` or credential into logs
+   or the repository.
+4. Generate the Python admin client as described in `muchabo-backend/README.md`, then install
+   exactly the locked environment:
 
    ```sh
    uv sync --frozen
@@ -85,15 +87,15 @@ curl -N -X POST 'http://127.0.0.1:8080/public/chatbots/123e4567-e89b-12d3-a456-4
 
 Expected: `RUN_STARTED`, a `CUSTOM` event named `configuration_fallback`, then one or more assistant text deltas and `RUN_FINISHED`. A client must display the custom event; raw `curl` only shows the wire event. If the configured model is unavailable, expect the fallback event followed by sanitized `RUN_ERROR`, not `RUN_FINISHED`. No credential or raw upstream error should appear. The complete contract is in [chat-runtime.md](contracts/chat-runtime.md).
 
-The controlled mock and temporary HTTPX adapter exercise successful lookup behavior without an admin credential. The admin API already exposes the active-configuration endpoint in its OpenAPI spec; its generated Python client is absent from this checkout. The production endpoint requires a bearer token with a `reader` or `writer` role, which this feature does not configure. Once deployment service authentication is agreed, regenerate the Python client using the component README and replace the temporary adapter in follow-up work. Do not edit generated code manually.
+The controlled mock and generated Python client exercise successful lookup behavior without an admin credential. The admin API exposes the active-configuration endpoint in its OpenAPI specification. The production endpoint requires a bearer token with a `reader` or `writer` role, which this feature does not configure; a deployment gateway must inject the service identity for live selection. Generate the client using the component README; do not edit generated code manually.
 
 ## Public exposure note
 
-The runtime is anonymous and does not implement rate limiting. This feature does not implement an
-authentication flow; the public endpoint must not be exposed to the public until an authentication
-flow is implemented. Before public exposure, the deployment owner must also assess abuse and
-model-cost risks and decide whether external controls such as quotas are needed. `threadId` is
-caller-supplied protocol metadata and is not a trustworthy caller identity. A future rate-limiting
-feature should define identity and enforcement behavior separately.
+The runtime is anonymous and does not implement authentication, rate limiting or other abuse and
+model-cost controls. Before public exposure, the deployment owner should assess those risks and
+decide which external controls are needed. Authentication belongs to a separately scoped future
+feature or deployment layer; this runtime remains anonymous. `threadId` is caller-supplied protocol
+metadata and is not a trustworthy caller identity. A future rate-limiting feature should define
+identity and enforcement behavior separately.
 
 No frontend display is delivered in this feature; consumers must render the fallback event and errors accessibly.

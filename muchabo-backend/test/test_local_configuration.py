@@ -25,7 +25,7 @@ async def test_local_env_settings_configure_provider_without_disclosing_credenti
                 "MUCHABO_MODEL_BASE_URL=https://local-provider.example/v1",
                 "MUCHABO_DEFAULT_MODEL=local-default-model",
                 f"MUCHABO_MODEL_API_KEY={secret}",
-                "MUCHABO_ADMIN_CONFIG_URL_TEMPLATE=http://127.0.0.1:9/chatbots/{chatbot_id}/configuration",
+                "MUCHABO_ADMIN_BASE_URL=http://127.0.0.1:9",
             ]
         ),
         encoding="utf-8",
