@@ -199,7 +199,17 @@ async def test_missing_default_model_is_signaled_then_fails_safely(
 
 @pytest.mark.parametrize(
     "failure",
-    ["unavailable", "timeout", "404", "401", "403", "malformed-json", "invalid-fields", "malformed-tools"],
+    [
+        "unavailable",
+        "timeout",
+        "404",
+        "401",
+        "403",
+        "malformed-json",
+        "unknown-charset",
+        "invalid-fields",
+        "malformed-tools",
+    ],
 )
 async def test_generated_admin_lookup_failures_fall_back_before_text(
     failure: str,
@@ -219,6 +229,12 @@ async def test_generated_admin_lookup_failures_fall_back_before_text(
             return httpx.Response(int(failure), json={"message": secret})
         if failure == "malformed-json":
             return httpx.Response(200, content=b"not-json", headers={"content-type": "application/json"})
+        if failure == "unknown-charset":
+            return httpx.Response(
+                200,
+                content=b"{}",
+                headers={"content-type": "application/json; charset=unknown-charset"},
+            )
         if failure == "invalid-fields":
             return httpx.Response(
                 200,

@@ -87,6 +87,18 @@ async def test_malformed_json_is_a_lookup_failure() -> None:
     assert result is None
 
 
+async def test_unknown_response_charset_is_a_lookup_failure() -> None:
+    response = httpx.Response(
+        200,
+        content=b"{}",
+        headers={"content-type": "application/json; charset=unknown-charset"},
+    )
+    async with _admin_api(httpx.MockTransport(lambda request: response)) as client:
+        result = await lookup_configuration(client, CHATBOT_ID)
+
+    assert result is None
+
+
 @pytest.mark.parametrize(
     "payload",
     [

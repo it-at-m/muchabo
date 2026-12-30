@@ -20,5 +20,5 @@ async def lookup_configuration(
                 chatbot_id,
                 _request_timeout=(0.5, 1.5),
             )
-    except ApiException, httpx.HTTPError, httpx.InvalidURL, TimeoutError, TypeError, ValueError:
+    except ApiException, httpx.HTTPError, httpx.InvalidURL, LookupError, TimeoutError, TypeError, ValueError:
         return None
