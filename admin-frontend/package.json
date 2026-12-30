@@ -9,7 +9,7 @@
     "pac-proxy-agent": {
       "get-uri": "8.0.2"
     },
-    "tar": "8.1.0",
+    "tar": "8.2.1",
     "undici": "7.30.1"
   },
   "name": "admin-frontend",
