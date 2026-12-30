@@ -126,61 +126,6 @@ npm run check:run-error
 Use a controlled model service for these checks to avoid sending conversation data to an external
 provider or incurring model costs.
 
-## Public Chat Runtime
-
-`POST /public/chatbots/{chatbot_id}/runs` accepts the supported text-only AG-UI request format
-without authentication. The chatbot UUID identifies the chatbot; callers cannot select its model,
-prompt, service URL, admin URL, or credentials. Only user and assistant history included in the
-request is sent to the model. This release does not persist conversations, run tools, or provide a
-conversation checkpointer.
-
-Configure the OpenAI-compatible model service with operator-owned environment settings:
-
-```dotenv
-MUCHABO_MODEL_BASE_URL=https://your-model-service.example/v1
-MUCHABO_DEFAULT_MODEL=your-model-name
-MUCHABO_MODEL_API_KEY=your-secret-if-required
-MUCHABO_ADMIN_BASE_URL=http://127.0.0.1:8086
-```
-
-The model API key is optional for services that do not require one. The provider must return a
-terminal finish reason; a missing finish reason or `length` truncation is reported as a failed run.
-When an admin lookup is unavailable or returns an invalid response, the runtime uses the fixed
-default prompt and temperature and emits a `configuration_fallback` custom event before text.
-Admin 401/403 responses use the same fallback; this does not expose or authorize the denied
-configuration. AG-UI clients do not automatically display this custom event: consumers must
-subscribe to it and render its message, and display actionable `RUN_ERROR` messages accessibly.
-
-The admin backend documents and implements `GET /chatbots/{chatbotId}/configuration`. The runtime
-configures only the admin service base URL; the generated Python client supplies the operation path
-and validates its response. Tool metadata is ignored. The operation requires an authorized bearer
-token (`reader` or `writer`). The runtime does not configure admin credentials, so a deployment
-gateway must inject the service identity for active configuration selection; otherwise 401/403
-intentionally trigger the visible fallback.
-
-### AG-UI Client Compatibility Check
-
-The isolated `test/ag_ui_client_check/` package pins the official `@ag-ui/client` to `1.0.5`.
-Start the backend with a controlled model service, then run from this directory:
-
-```sh
-cd test/ag_ui_client_check
-npm ci --ignore-scripts
-npm run check
-```
-
-The check covers protocol defaults, multi-turn history, the fallback event before text, successful
-completion, HTTP 422 validation, and disconnect during streaming. It expects admin fallback by
-default; set `MUCHABO_EXPECT_FALLBACK=0` when testing a usable admin response. To check the
-client's `onRunErrorEvent`, configure the controlled provider to fail all requests and run:
-
-```sh
-npm run check:run-error
-```
-
-Use a controlled model service for these checks to avoid sending conversation data to an external
-provider or incurring model costs.
-
 ## Security
 
 The public chat endpoint is anonymous and the runtime does not implement authentication, rate
